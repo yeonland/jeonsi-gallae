@@ -28,7 +28,7 @@ export default async function handler(request, response) {
 
     const allSeqs = [
       ...listXml.matchAll(
-        /<serviceName>전시<\/serviceName><seq>(\d+)<\/seq>/g
+        /<serviceName>전시<\/serviceName>\s*<seq>(\d+)<\/seq>/g
       ),
     ].map((match) => match[1])
 
@@ -38,6 +38,8 @@ export default async function handler(request, response) {
     const startedAt = Date.now()
     const prices = {}
     let isComplete = true
+    let failedCount = 0
+    let lastError = ''
 
     for (const seq of seqs) {
       if (Date.now() - startedAt > TIME_LIMIT_MS) {
@@ -51,6 +53,8 @@ export default async function handler(request, response) {
       } catch (error) {
         console.error(seq, error.message)
         isComplete = false
+        failedCount += 1
+        lastError = error.message
       }
 
       await new Promise((resolve) => setTimeout(resolve, REQUEST_GAP_MS))
@@ -64,7 +68,15 @@ export default async function handler(request, response) {
         : 's-maxage=300, stale-while-revalidate=3600'
     )
 
-    return response.status(200).json({ page, totalPages, prices, isComplete })
+    return response.status(200).json({
+      page,
+      totalPages,
+      prices,
+      isComplete,
+      // 관람료를 못 받은 전시 수와 마지막 오류 (원인 확인용)
+      failedCount,
+      lastError,
+    })
   } catch (error) {
     console.error(error)
 
