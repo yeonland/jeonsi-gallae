@@ -299,11 +299,6 @@
   font-weight: 700;
 }
 
-.exhibition-card-info .price-free {
-  color: var(--color-ongoing);
-  font-weight: 700;
-}
-
 .result-summary button {
   padding: 0;
   border: 0;
@@ -378,8 +373,15 @@
 }
 
 .exhibition-card-badges {
+  min-width: 0;
   display: flex;
   gap: 4px;
+  overflow: hidden;
+}
+
+.exhibition-card-badges .status-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .status-badge {
@@ -877,12 +879,13 @@
   }
 }
 
-/* 관람 기록 */
-.status-badge-visited {
-  color: var(--color-text);
-  background: #efe6d8;
+/* 무료 뱃지 */
+.status-badge-free {
+  color: #ffffff;
+  background: var(--color-ongoing);
 }
 
+/* 관람 기록 */
 .exhibition-card-actions {
   display: flex;
   align-items: center;
@@ -907,7 +910,8 @@
 }
 
 .record-button.is-active {
-  border-color: var(--color-text);
+  border-color: #efe6d8;
+  background: #efe6d8;
   color: var(--color-text);
   font-weight: 700;
 }

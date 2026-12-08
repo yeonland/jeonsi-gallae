@@ -22,6 +22,8 @@ function ExhibitionCard({
 
   const daysLeft = getDaysLeft(exhibition.endDate)
   const priceLabel = getPriceLabel(exhibition)
+  // 무료는 위쪽 뱃지로 강조하고, 금액 안내는 아래 정보 줄에 둔다
+  const isFreeExhibition = priceLabel === '무료'
 
   const linkUrl =
     `/api/culture-link?seq=${encodeURIComponent(exhibition.id)}` +
@@ -60,11 +62,10 @@ function ExhibitionCard({
               </span>
             )}
 
-            {record && (
-              <span className="status-badge status-badge-visited">
-                다녀옴{record.rating > 0 && ` ★${record.rating}`}
-              </span>
+            {isFreeExhibition && (
+              <span className="status-badge status-badge-free">무료</span>
             )}
+
           </div>
 
           <div className="exhibition-card-actions">
@@ -75,7 +76,10 @@ function ExhibitionCard({
                 aria-label={`${exhibition.title} ${record ? '관람 기록 수정' : '관람 기록 남기기'}`}
                 onClick={() => onRecord(exhibition)}
               >
-                기록
+                {/* 기록한 전시는 버튼이 '다녀옴 ★4'로 바뀌어 뱃지 역할도 한다 */}
+                {record
+                  ? `다녀옴${record.rating > 0 ? ` ★${record.rating}` : ''}`
+                  : '기록'}
               </button>
             )}
 
@@ -111,13 +115,8 @@ function ExhibitionCard({
           )}
           <span>{exhibition.region}</span>
           {exhibition.sigungu && <span>{exhibition.sigungu}</span>}
-          {priceLabel && (
-            <span
-              className={priceLabel === '무료' ? 'price-free' : ''}
-              title={exhibition.price || undefined}
-            >
-              {priceLabel}
-            </span>
+          {priceLabel && !isFreeExhibition && (
+            <span title={exhibition.price || undefined}>{priceLabel}</span>
           )}
         </div>
       </div>
