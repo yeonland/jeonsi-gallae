@@ -6,6 +6,9 @@ import {
   getExhibitionPrices,
 } from './api/cultureApi'
 import { useFavorites } from './hooks/useFavorites'
+import { useRecords } from './hooks/useRecords'
+import RecordDialog from './components/RecordDialog'
+import RecordList from './components/RecordList'
 import {
   SORT_OPTIONS,
   QUICK_FILTERS,
@@ -42,6 +45,8 @@ function App() {
   const [location, setLocation] = useState(null)
   const [locationStatus, setLocationStatus] = useState('idle')
   const { favorites, favoriteIds, toggleFavorite } = useFavorites()
+  const { records, recordMap, saveRecord, removeRecord } = useRecords()
+  const [recordTarget, setRecordTarget] = useState(null)
 
   useEffect(() => {
     async function loadExhibitions() {
@@ -137,6 +142,16 @@ function App() {
       ? { ...exhibition, price: prices[exhibition.id] }
       : exhibition
 
+  const isRecords = view === 'records'
+
+  // 별점 4점 이상 준 전시도 찜한 전시처럼 추천 취향에 반영한다
+  const tasteExhibitions = [
+    ...favorites,
+    ...records
+      .filter((record) => record.rating >= 4)
+      .map((record) => record.exhibition),
+  ]
+
   const baseList = (view === 'favorites' ? favorites : exhibitions).map(
     withPrice
   )
@@ -151,7 +166,7 @@ function App() {
       view === 'favorites' && quickConditions.status === 'all'
         ? 'any'
         : quickConditions.status,
-    favorites,
+    favorites: tasteExhibitions,
     location,
   })
 
@@ -193,6 +208,9 @@ function App() {
             {favorites.length > 0 && (
               <span className="nav-count">{favorites.length}</span>
             )}
+          </a>
+          <a href="#exhibitions" onClick={() => showView('records')}>
+            관람 기록
           </a>
         </nav>
       </header>
@@ -259,211 +277,247 @@ function App() {
               찜한 전시
               <span>{favorites.length}</span>
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRecords}
+              className={isRecords ? 'is-active' : ''}
+              onClick={() => showView('records')}
+            >
+              관람 기록
+              <span>{records.length}</span>
+            </button>
           </div>
 
-          <div className="filter-bar">
-            <div
-              className="filter-chips"
-              role="radiogroup"
-              aria-label="빠른 필터"
-            >
-              {QUICK_FILTERS.map((option) => {
-                const isActive = filters.quick === option.key
+          {isRecords && (
+            <RecordList
+              records={records}
+              onEdit={(exhibition) => setRecordTarget(exhibition)}
+            />
+          )}
 
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={isActive}
-                    className={isActive ? 'is-active' : ''}
-                    // 선택된 칩을 다시 누르면 전체로 돌아간다
-                    onClick={() =>
-                      updateFilter('quick', isActive ? 'all' : option.key)
-                    }
-                  >
-                    {option.label}
-                    {option.key === 'free' && isPriceLoading && (
-                      <span className="chip-note">
-                        {priceProgress
-                          ? `확인 중 ${priceProgress.page}/${priceProgress.totalPages}`
-                          : '확인 중'}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
+          {!isRecords && (
+          <>
 
-            <div className="filter-selects">
-              <div className="date-field">
-                <label htmlFor="visit-date">관람일</label>
-                <input
-                  id="visit-date"
-                  type="date"
-                  min={getTodayString()}
-                  value={filters.visitDate}
-                  onChange={(event) =>
-                    updateFilter('visitDate', event.target.value)
-                  }
-                />
-                {filters.visitDate && (
-                  <button
-                    type="button"
-                    className="date-clear"
-                    aria-label="관람일 선택 해제"
-                    onClick={() => updateFilter('visitDate', '')}
-                  >
-                    ×
-                  </button>
-                )}
+            <div className="filter-bar">
+              <div
+                className="filter-chips"
+                role="radiogroup"
+                aria-label="빠른 필터"
+              >
+                {QUICK_FILTERS.map((option) => {
+                  const isActive = filters.quick === option.key
+
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      className={isActive ? 'is-active' : ''}
+                      // 선택된 칩을 다시 누르면 전체로 돌아간다
+                      onClick={() =>
+                        updateFilter('quick', isActive ? 'all' : option.key)
+                      }
+                    >
+                      {option.label}
+                      {option.key === 'free' && isPriceLoading && (
+                        <span className="chip-note">
+                          {priceProgress
+                            ? `확인 중 ${priceProgress.page}/${priceProgress.totalPages}`
+                            : '확인 중'}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
 
-              <label className="sr-only" htmlFor="region">지역</label>
-              <select
-                id="region"
-                value={filters.region}
-                onChange={(event) =>
-                  updateFilter('region', event.target.value)
-                }
-              >
-                <option value="all">전체 지역</option>
-                {regions.map((region) => (
-                  <option key={region} value={region}>
-                    {region}
-                  </option>
-                ))}
-              </select>
+              <div className="filter-selects">
+                <div className="date-field">
+                  <label htmlFor="visit-date">관람일</label>
+                  <input
+                    id="visit-date"
+                    type="date"
+                    min={getTodayString()}
+                    value={filters.visitDate}
+                    onChange={(event) =>
+                      updateFilter('visitDate', event.target.value)
+                    }
+                  />
+                  {filters.visitDate && (
+                    <button
+                      type="button"
+                      className="date-clear"
+                      aria-label="관람일 선택 해제"
+                      onClick={() => updateFilter('visitDate', '')}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
 
-              <label className="sr-only" htmlFor="sort">정렬</label>
-              <select
-                id="sort"
-                value={filters.sort}
-                onChange={(event) =>
-                  changeSort(event.target.value)
-                }
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.key} value={option.key}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                <label className="sr-only" htmlFor="region">지역</label>
+                <select
+                  id="region"
+                  value={filters.region}
+                  onChange={(event) =>
+                    updateFilter('region', event.target.value)
+                  }
+                >
+                  <option value="all">전체 지역</option>
+                  {regions.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                </select>
+
+                <label className="sr-only" htmlFor="sort">정렬</label>
+                <select
+                  id="sort"
+                  value={filters.sort}
+                  onChange={(event) =>
+                    changeSort(event.target.value)
+                  }
+                >
+                  {SORT_OPTIONS.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
 
-          {!isLoading && !error && (
-            <p className="result-summary" aria-live="polite">
-              <strong>{filteredExhibitions.length}</strong>개의 전시
-              {filters.quick === 'free' && isPriceLoading && (
-                <span className="result-note">
-                  관람료를 확인하는 중이라 결과가 늘어날 수 있어요
+            {!isLoading && !error && (
+              <p className="result-summary" aria-live="polite">
+                <strong>{filteredExhibitions.length}</strong>개의 전시
+                {filters.quick === 'free' && isPriceLoading && (
+                  <span className="result-note">
+                    관람료를 확인하는 중이라 결과가 늘어날 수 있어요
+                  </span>
+                )}
+                {filters.quick === 'free' && priceProgress?.failed && (
+                  <span className="result-note">
+                    관람료 정보를 일부 불러오지 못했어요
+                  </span>
+                )}
+                {filters.sort === 'distance' && locationMessage && (
+                  <span className="result-note">{locationMessage}</span>
+                )}
+                {isFiltered && (
+                  <button type="button" onClick={resetFilters}>
+                    필터 초기화
+                  </button>
+                )}
+
+                <span
+                  className="display-toggle"
+                  role="radiogroup"
+                  aria-label="보기 방식"
+                >
+                  {[
+                    { key: 'list', label: '목록' },
+                    { key: 'map', label: '지도' },
+                  ].map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={display === option.key}
+                      className={display === option.key ? 'is-active' : ''}
+                      onClick={() => setDisplay(option.key)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </span>
+              </p>
+            )}
+
+            {!isLoading && !error && isMap && (
+              <Suspense
+                fallback={
+                  <p className="exhibition-empty">지도를 불러오는 중입니다.</p>
+                }
+              >
+                <ExhibitionMap
+                  exhibitions={filteredExhibitions}
+                  favoriteIds={favoriteIds}
+                  location={location}
+                />
+              </Suspense>
+            )}
+
+            {!isMap && (
+            <div className="exhibition-grid">
+              {isLoading && (
+                <p className="exhibition-empty">전시 정보를 불러오는 중입니다.</p>
               )}
-              {filters.quick === 'free' && priceProgress?.failed && (
-                <span className="result-note">
-                  관람료 정보를 일부 불러오지 못했어요
-                </span>
+
+              {error && (
+                <p className="exhibition-empty">{error}</p>
               )}
-              {filters.sort === 'distance' && locationMessage && (
-                <span className="result-note">{locationMessage}</span>
-              )}
-              {isFiltered && (
-                <button type="button" onClick={resetFilters}>
-                  필터 초기화
+
+              {!isLoading &&
+                !error &&
+                filteredExhibitions.length === 0 && (
+                  <p className="exhibition-empty">{emptyMessage}</p>
+                )}
+
+              {!isLoading &&
+                !error &&
+                visibleExhibitions.map((exhibition) => (
+                  <ExhibitionCard
+                    key={exhibition.id}
+                    exhibition={exhibition}
+                    isFavorite={favoriteIds.has(exhibition.id)}
+                    onToggleFavorite={toggleFavorite}
+                    record={recordMap.get(exhibition.id) || null}
+                    onRecord={setRecordTarget}
+                    distance={
+                      isDistanceSort
+                        ? getExhibitionDistance(exhibition, location)
+                        : null
+                    }
+                  />
+                ))}
+            </div>
+            )}
+
+            {!isLoading &&
+              !error &&
+              !isMap &&
+              visibleCount < filteredExhibitions.length && (
+                <button
+                  type="button"
+                  className="load-more-button"
+                  onClick={() =>
+                    setVisibleCount((count) => count + PAGE_SIZE)
+                  }
+                >
+                  더보기
+                  <span>
+                    {visibleCount} / {filteredExhibitions.length}
+                  </span>
                 </button>
               )}
-
-              <span
-                className="display-toggle"
-                role="radiogroup"
-                aria-label="보기 방식"
-              >
-                {[
-                  { key: 'list', label: '목록' },
-                  { key: 'map', label: '지도' },
-                ].map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={display === option.key}
-                    className={display === option.key ? 'is-active' : ''}
-                    onClick={() => setDisplay(option.key)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </span>
-            </p>
+          </>
           )}
-
-          {!isLoading && !error && isMap && (
-            <Suspense
-              fallback={
-                <p className="exhibition-empty">지도를 불러오는 중입니다.</p>
-              }
-            >
-              <ExhibitionMap
-                exhibitions={filteredExhibitions}
-                favoriteIds={favoriteIds}
-                location={location}
-              />
-            </Suspense>
-          )}
-
-          {!isMap && (
-          <div className="exhibition-grid">
-            {isLoading && (
-              <p className="exhibition-empty">전시 정보를 불러오는 중입니다.</p>
-            )}
-
-            {error && (
-              <p className="exhibition-empty">{error}</p>
-            )}
-
-            {!isLoading &&
-              !error &&
-              filteredExhibitions.length === 0 && (
-                <p className="exhibition-empty">{emptyMessage}</p>
-              )}
-
-            {!isLoading &&
-              !error &&
-              visibleExhibitions.map((exhibition) => (
-                <ExhibitionCard
-                  key={exhibition.id}
-                  exhibition={exhibition}
-                  isFavorite={favoriteIds.has(exhibition.id)}
-                  onToggleFavorite={toggleFavorite}
-                  distance={
-                    isDistanceSort
-                      ? getExhibitionDistance(exhibition, location)
-                      : null
-                  }
-                />
-              ))}
-          </div>
-          )}
-
-          {!isLoading &&
-            !error &&
-            !isMap &&
-            visibleCount < filteredExhibitions.length && (
-              <button
-                type="button"
-                className="load-more-button"
-                onClick={() =>
-                  setVisibleCount((count) => count + PAGE_SIZE)
-                }
-              >
-                더보기
-                <span>
-                  {visibleCount} / {filteredExhibitions.length}
-                </span>
-              </button>
-            )}
         </section>
+
+        {recordTarget && (
+          <RecordDialog
+            key={recordTarget.id}
+            exhibition={recordTarget}
+            record={recordMap.get(recordTarget.id) || null}
+            onSave={saveRecord}
+            onRemove={removeRecord}
+            onClose={() => setRecordTarget(null)}
+          />
+        )}
       </main>
     </div>
   )

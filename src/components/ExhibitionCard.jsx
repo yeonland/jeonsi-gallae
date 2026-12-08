@@ -11,6 +11,8 @@ function ExhibitionCard({
   exhibition,
   isFavorite,
   onToggleFavorite,
+  record = null,
+  onRecord,
   distance = null,
 }) {
   const status = getExhibitionStatus(
@@ -57,17 +59,36 @@ function ExhibitionCard({
                 {daysLeft === 0 ? '오늘 종료' : `D-${daysLeft}`}
               </span>
             )}
+
+            {record && (
+              <span className="status-badge status-badge-visited">
+                다녀옴{record.rating > 0 && ` ★${record.rating}`}
+              </span>
+            )}
           </div>
 
-          <button
-            type="button"
-            className={`favorite-button${isFavorite ? ' is-active' : ''}`}
-            aria-label={`${exhibition.title} ${isFavorite ? '찜 해제' : '찜하기'}`}
-            aria-pressed={isFavorite}
-            onClick={() => onToggleFavorite(exhibition)}
-          >
-            {isFavorite ? '♥' : '♡'}
-          </button>
+          <div className="exhibition-card-actions">
+            {status.key !== 'upcoming' && (
+              <button
+                type="button"
+                className={`record-button${record ? ' is-active' : ''}`}
+                aria-label={`${exhibition.title} ${record ? '관람 기록 수정' : '관람 기록 남기기'}`}
+                onClick={() => onRecord(exhibition)}
+              >
+                기록
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={`favorite-button${isFavorite ? ' is-active' : ''}`}
+              aria-label={`${exhibition.title} ${isFavorite ? '찜 해제' : '찜하기'}`}
+              aria-pressed={isFavorite}
+              onClick={() => onToggleFavorite(exhibition)}
+            >
+              {isFavorite ? '♥' : '♡'}
+            </button>
+          </div>
         </div>
 
         <h3>

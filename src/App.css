@@ -434,7 +434,14 @@
 }
 
 .exhibition-card h3 {
+  /* 제목은 항상 2줄 높이로 맞추고, 넘치면 말줄임표 */
+  min-height: calc(1.0625rem * 1.4 * 2);
   margin: 8px 0 6px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   font-size: 1.0625rem;
   line-height: 1.4;
   letter-spacing: -0.03em;
@@ -449,6 +456,9 @@
 
 .exhibition-card-institution {
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
@@ -681,6 +691,7 @@
   }
 
   .exhibition-card h3 {
+    min-height: 0;
     margin: 4px 0 6px;
     font-size: 1rem;
     line-height: 1.35;
@@ -863,5 +874,338 @@
 @media (max-width: 768px) {
   .exhibition-map-canvas {
     height: 60vh;
+  }
+}
+
+/* 관람 기록 */
+.status-badge-visited {
+  color: var(--color-text);
+  background: #efe6d8;
+}
+
+.exhibition-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.record-button {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--color-line);
+  border-radius: 13px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.record-button:hover,
+.record-button:focus-visible {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.record-button.is-active {
+  border-color: var(--color-text);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.record-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+}
+
+.record-dialog::backdrop {
+  background: rgb(25 25 25 / 45%);
+}
+
+.record-dialog form {
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+
+.record-dialog-eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.record-dialog h2 {
+  margin: -10px 0 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+
+.record-dialog-institution {
+  margin: -12px 0 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.record-field {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  border: 0;
+}
+
+.record-field > span,
+.record-field legend {
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.record-field input,
+.record-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.record-field input:focus-visible,
+.record-field textarea:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.record-rating div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.record-rating button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-line);
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+.record-rating button.is-active {
+  color: #e3a008;
+}
+
+.record-rating-text {
+  margin-left: 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.record-dialog-actions {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+}
+
+.record-dialog-actions button {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+}
+
+.record-delete {
+  margin-right: auto;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.record-cancel {
+  margin-left: auto;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.record-delete + .record-cancel {
+  margin-left: 0;
+}
+
+.record-save {
+  min-width: 88px;
+  border: 0;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+.record-summary {
+  margin: 20px 0 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.record-summary div {
+  padding: 14px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.record-summary dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.record-summary dd {
+  margin: 4px 0 0;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-item {
+  padding: 18px 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.record-item-poster {
+  aspect-ratio: 3 / 4;
+  padding: 6px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #eee9e2;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.record-item-poster span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.record-item-poster:has(img) {
+  padding: 0;
+}
+
+.record-item-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.record-item-content {
+  min-width: 0;
+}
+
+.record-item-date {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.record-item-rating {
+  color: #e3a008;
+  letter-spacing: 1px;
+}
+
+.record-item-rating span {
+  color: var(--color-line);
+}
+
+.record-item h3 {
+  margin: 6px 0 4px;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+
+.record-item-institution {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.record-item-memo {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-line);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+.record-item-edit {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 15px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.record-item-edit:hover,
+.record-item-edit:focus-visible {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+@media (max-width: 768px) {
+  .record-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .record-item {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .record-item-edit {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .record-dialog form {
+    padding: 20px;
   }
 }
