@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 import ExhibitionCard from './components/ExhibitionCard'
 import {
@@ -15,6 +15,9 @@ import {
   getRegions,
   getTodayString,
 } from './utils/exhibitionFilters'
+
+// 지도 라이브러리는 지도 보기를 처음 열 때만 불러온다
+const ExhibitionMap = lazy(() => import('./components/ExhibitionMap'))
 
 const PAGE_SIZE = 12
 
@@ -34,6 +37,7 @@ function App() {
   const [priceProgress, setPriceProgress] = useState(null)
   const [filters, setFilters] = useState(INITIAL_FILTERS)
   const [view, setView] = useState('all')
+  const [display, setDisplay] = useState('list')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [location, setLocation] = useState(null)
   const [locationStatus, setLocationStatus] = useState('idle')
@@ -152,6 +156,7 @@ function App() {
   })
 
   const isDistanceSort = filters.sort === 'distance' && Boolean(location)
+  const isMap = display === 'map'
 
   const locationMessage = {
     loading: '현재 위치를 확인하는 중이에요',
@@ -368,9 +373,46 @@ function App() {
                   필터 초기화
                 </button>
               )}
+
+              <span
+                className="display-toggle"
+                role="radiogroup"
+                aria-label="보기 방식"
+              >
+                {[
+                  { key: 'list', label: '목록' },
+                  { key: 'map', label: '지도' },
+                ].map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={display === option.key}
+                    className={display === option.key ? 'is-active' : ''}
+                    onClick={() => setDisplay(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </span>
             </p>
           )}
 
+          {!isLoading && !error && isMap && (
+            <Suspense
+              fallback={
+                <p className="exhibition-empty">지도를 불러오는 중입니다.</p>
+              }
+            >
+              <ExhibitionMap
+                exhibitions={filteredExhibitions}
+                favoriteIds={favoriteIds}
+                location={location}
+              />
+            </Suspense>
+          )}
+
+          {!isMap && (
           <div className="exhibition-grid">
             {isLoading && (
               <p className="exhibition-empty">전시 정보를 불러오는 중입니다.</p>
@@ -402,9 +444,11 @@ function App() {
                 />
               ))}
           </div>
+          )}
 
           {!isLoading &&
             !error &&
+            !isMap &&
             visibleCount < filteredExhibitions.length && (
               <button
                 type="button"

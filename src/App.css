@@ -739,3 +739,129 @@
     gap: 12px;
   }
 }
+
+/* 목록 / 지도 보기 전환 */
+.display-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.result-summary .display-toggle button {
+  min-width: 48px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.result-summary .display-toggle button.is-active {
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+/* 지도 보기 */
+.exhibition-map-canvas {
+  height: min(70vh, 620px);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  z-index: 0;
+}
+
+.exhibition-map-note {
+  margin: 10px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.map-marker {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-text);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+  color: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.map-marker.is-favorite {
+  background: var(--color-primary);
+}
+
+.map-popup {
+  font-family: Pretendard, Arial, sans-serif;
+}
+
+.map-popup-venue {
+  margin: 0 0 8px !important;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.map-popup-venue span {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.map-popup ul {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.map-popup li {
+  padding: 8px 0;
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--color-line);
+}
+
+.map-popup li a {
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.map-popup li a:hover {
+  color: var(--color-primary);
+}
+
+.map-popup-heart {
+  margin-right: 4px;
+  color: var(--color-primary);
+}
+
+.map-popup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .exhibition-map-canvas {
+    height: 60vh;
+  }
+}

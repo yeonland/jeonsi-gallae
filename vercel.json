@@ -1,4 +1,5 @@
 {
+  "regions": ["icn1"],
   "functions": {
     "api/culture-prices.js": {
       "maxDuration": 60
