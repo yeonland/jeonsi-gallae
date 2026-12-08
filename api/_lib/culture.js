@@ -10,12 +10,15 @@ function getToday() {
 
 // from~to 사이에 시작일 또는 종료일이 있는 항목이 조회되므로
 // 오늘부터 먼 미래까지로 잡아 진행 중·예정 전시만 받아온다
-export function buildListUrl(serviceKey) {
+// 한 번에 받을 수 있는 최대 건수
+const LIST_PAGE_SIZE = 1000
+
+export function buildListUrl(serviceKey, pageNo = 1) {
   return (
     `${BASE_URL}/period2` +
     `?serviceKey=${serviceKey}` +
-    '&PageNo=1' +
-    '&numOfrows=1000' +
+    `&PageNo=${pageNo}` +
+    `&numOfrows=${LIST_PAGE_SIZE}` +
     `&from=${getToday()}` +
     '&to=20991231' +
     '&serviceTp=A'
@@ -31,11 +34,11 @@ export async function fetchDetailXml(serviceKey, seq, retries = 3) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const response = await fetch(buildDetailUrl(serviceKey, seq))
 
-    if (!response.ok) {
-      throw new Error(`문화정보 API 오류: ${response.status}`)
-    }
-
     const xmlText = await response.text()
+
+    if (!response.ok) {
+      throw new CultureApiError(response.status, xmlText)
+    }
 
     if (!xmlText.includes('LIMITED_NUMBER_OF_SERVICE_REQUESTS')) {
       return xmlText
@@ -53,5 +56,59 @@ export function pickTag(xmlText, tag) {
       .match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1]
       ?.replaceAll('&amp;', '&')
       .trim() || ''
+  )
+}
+
+// 공공데이터포털이 요청을 거절했을 때 원인(상태·오류 코드)을 담는 오류
+export class CultureApiError extends Error {
+  constructor(status, xmlText) {
+    const reasonCode = pickTag(xmlText, 'returnReasonCode')
+    const reason =
+      pickTag(xmlText, 'returnAuthMsg') ||
+      pickTag(xmlText, 'errMsg') ||
+      xmlText.slice(0, 200)
+
+    super(`문화정보 API 오류: ${status} ${reasonCode} ${reason}`.trim())
+    this.detail = { status, reasonCode, reason }
+  }
+}
+
+async function fetchListPage(serviceKey, pageNo) {
+  const apiResponse = await fetch(buildListUrl(serviceKey, pageNo))
+  const xmlText = await apiResponse.text()
+  const reasonCode = pickTag(xmlText, 'returnReasonCode')
+
+  // 키 오류 등은 HTTP 200에 오류 XML로 오기도 한다
+  if (!apiResponse.ok || (reasonCode && reasonCode !== '00')) {
+    throw new CultureApiError(apiResponse.status, xmlText)
+  }
+
+  return xmlText
+}
+
+// 진행 중·예정 항목이 한 번에 받을 수 있는 건수를 넘으면
+// totalCount만큼 페이지를 나눠 받아 <item>을 하나의 XML로 합친다
+export async function fetchListXml(serviceKey) {
+  const firstXml = await fetchListPage(serviceKey, 1)
+  const totalCount = Number.parseInt(pickTag(firstXml, 'totalCount'), 10) || 0
+  const totalPages = Math.ceil(totalCount / LIST_PAGE_SIZE)
+
+  if (totalPages <= 1) return firstXml
+
+  const restXmls = []
+
+  // 요청 제한을 피하려고 남은 페이지는 하나씩 받는다
+  for (let pageNo = 2; pageNo <= totalPages; pageNo++) {
+    restXmls.push(await fetchListPage(serviceKey, pageNo))
+  }
+
+  const items = [firstXml, ...restXmls]
+    .flatMap((xmlText) => xmlText.match(/<item>[\s\S]*?<\/item>/g) || [])
+    .join('')
+
+  return (
+    '<response><header><resultCode>00</resultCode></header><body>' +
+    `<totalCount>${totalCount}</totalCount><items>${items}</items>` +
+    '</body></response>'
   )
 }

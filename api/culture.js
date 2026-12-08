@@ -1,4 +1,4 @@
-import { buildListUrl, pickTag } from './_lib/culture.js'
+import { CultureApiError, fetchListXml } from './_lib/culture.js'
 
 export default async function handler(request, response) {
   const serviceKey = process.env.CULTURE_API_KEY
@@ -10,29 +10,7 @@ export default async function handler(request, response) {
   }
 
   try {
-    const apiResponse = await fetch(buildListUrl(serviceKey))
-    const xmlText = await apiResponse.text()
-
-    // 공공데이터포털은 키 오류 등을 <returnReasonCode>가 담긴 XML로 알려준다
-    const reasonCode = pickTag(xmlText, 'returnReasonCode')
-
-    if (!apiResponse.ok || (reasonCode && reasonCode !== '00')) {
-      const detail = {
-        status: apiResponse.status,
-        reasonCode,
-        reason:
-          pickTag(xmlText, 'returnAuthMsg') ||
-          pickTag(xmlText, 'errMsg') ||
-          xmlText.slice(0, 200),
-      }
-
-      console.error('문화정보 API 오류', detail)
-
-      return response.status(502).json({
-        message: '문화정보 API가 요청을 거절했습니다.',
-        ...detail,
-      })
-    }
+    const xmlText = await fetchListXml(serviceKey)
 
     response.setHeader(
       'Content-Type',
@@ -48,6 +26,13 @@ export default async function handler(request, response) {
     return response.status(200).send(xmlText)
   } catch (error) {
     console.error(error)
+
+    if (error instanceof CultureApiError) {
+      return response.status(502).json({
+        message: '문화정보 API가 요청을 거절했습니다.',
+        ...error.detail,
+      })
+    }
 
     return response.status(500).json({
       message: '전시 정보를 불러오지 못했습니다.',

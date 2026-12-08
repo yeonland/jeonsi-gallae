@@ -1,4 +1,9 @@
-import { buildListUrl, fetchDetailXml, pickTag } from './_lib/culture.js'
+import {
+  CultureApiError,
+  fetchDetailXml,
+  fetchListXml,
+  pickTag,
+} from './_lib/culture.js'
 
 // 목록 API에는 관람료가 없어서, 전시마다 상세 API를 호출해 관람료를 모은다.
 // 상세 API는 초당 요청 제한이 있어 한 건씩 천천히 요청해야 하므로
@@ -19,13 +24,7 @@ export default async function handler(request, response) {
   }
 
   try {
-    const listResponse = await fetch(buildListUrl(serviceKey))
-
-    if (!listResponse.ok) {
-      throw new Error(`문화정보 API 오류: ${listResponse.status}`)
-    }
-
-    const listXml = await listResponse.text()
+    const listXml = await fetchListXml(serviceKey)
 
     const allSeqs = [
       ...listXml.matchAll(
@@ -68,6 +67,13 @@ export default async function handler(request, response) {
     return response.status(200).json({ page, totalPages, prices, isComplete })
   } catch (error) {
     console.error(error)
+
+    if (error instanceof CultureApiError) {
+      return response.status(502).json({
+        message: '문화정보 API가 요청을 거절했습니다.',
+        ...error.detail,
+      })
+    }
 
     return response.status(500).json({
       message: '관람료 정보를 불러오지 못했습니다.',
