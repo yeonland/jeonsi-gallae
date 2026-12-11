@@ -4,6 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { getExhibitionStatus } from '../utils/getExhibitionStatus'
 import { getPriceLabel } from '../utils/exhibitionFilters'
+import { getExhibitionLink } from '../utils/mergeExhibitions'
 
 // 데이터가 없을 때 보여줄 기본 위치 (대한민국 전체)
 const KOREA_CENTER = [36.3, 127.8]
@@ -144,9 +145,7 @@ function ExhibitionMap({ exhibitions, favoriteIds, recordMap, location }) {
                     const priceLabel = getPriceLabel(exhibition)
                     const isFreeExhibition = priceLabel === '무료'
                     const record = recordMap.get(exhibition.id)
-                    const linkUrl =
-                      `/api/culture-link?seq=${encodeURIComponent(exhibition.id)}` +
-                      `&title=${encodeURIComponent(exhibition.title)}`
+                    const linkUrl = getExhibitionLink(exhibition)
 
                     return (
                       <li key={exhibition.id}>

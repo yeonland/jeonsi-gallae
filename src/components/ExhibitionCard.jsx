@@ -1,5 +1,6 @@
 import { getExhibitionStatus } from '../utils/getExhibitionStatus'
 import { getDaysLeft, getPriceLabel } from '../utils/exhibitionFilters'
+import { getExhibitionLink } from '../utils/mergeExhibitions'
 
 function formatDistance(km) {
   if (km < 1) return `${Math.round(km * 1000)}m`
@@ -25,9 +26,7 @@ function ExhibitionCard({
   // 무료는 위쪽 뱃지로 강조하고, 금액 안내는 아래 정보 줄에 둔다
   const isFreeExhibition = priceLabel === '무료'
 
-  const linkUrl =
-    `/api/culture-link?seq=${encodeURIComponent(exhibition.id)}` +
-    `&title=${encodeURIComponent(exhibition.title)}`
+  const linkUrl = getExhibitionLink(exhibition)
 
   return (
     <article className="exhibition-card">

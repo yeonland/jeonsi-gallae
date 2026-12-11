@@ -67,6 +67,19 @@ export async function getExhibitionPrices(onPage, signal) {
   )
 }
 
+// 국립지방박물관 전시 (서버에서 기존 전시와 같은 모양으로 바꿔서 준다)
+export async function getMuseumExhibitions() {
+  const response = await fetch('/api/museum')
+
+  if (!response.ok) {
+    throw new Error('박물관 전시 정보를 불러오지 못했습니다.')
+  }
+
+  const data = await response.json()
+
+  return Array.isArray(data.exhibitions) ? data.exhibitions : []
+}
+
 export async function getCultureExhibitions() {
   const url = '/api/culture'
   const response = await fetch(url)

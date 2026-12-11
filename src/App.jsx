@@ -4,7 +4,9 @@ import ExhibitionCard from './components/ExhibitionCard'
 import {
   getCultureExhibitions,
   getExhibitionPrices,
+  getMuseumExhibitions,
 } from './api/cultureApi'
+import { mergeExhibitions } from './utils/mergeExhibitions'
 import { useFavorites } from './hooks/useFavorites'
 import { useRecords } from './hooks/useRecords'
 import RecordDialog from './components/RecordDialog'
@@ -117,10 +119,25 @@ function App() {
 
   useEffect(() => {
     async function loadExhibitions() {
-      try {
-        const data = await getCultureExhibitions()
+      // 두 출처를 함께 받되, 박물관 쪽이 실패해도 기존 전시는 그대로 보여준다
+      const [culture, museum] = await Promise.allSettled([
+        getCultureExhibitions(),
+        getMuseumExhibitions(),
+      ])
 
-        setExhibitions(data)
+      try {
+        if (museum.status === 'rejected') console.error(museum.reason)
+
+        if (culture.status === 'rejected' && museum.status === 'rejected') {
+          throw culture.reason
+        }
+
+        setExhibitions(
+          mergeExhibitions(
+            culture.status === 'fulfilled' ? culture.value : [],
+            museum.status === 'fulfilled' ? museum.value : []
+          )
+        )
       } catch (error) {
         console.error(error)
 
