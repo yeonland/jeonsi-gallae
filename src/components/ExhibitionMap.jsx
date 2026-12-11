@@ -4,6 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { getExhibitionStatus } from '../utils/getExhibitionStatus'
 import { getPriceLabel } from '../utils/exhibitionFilters'
+import { getExhibitionLink } from '../utils/mergeExhibitions'
 
 // 데이터가 없을 때 보여줄 기본 위치 (대한민국 전체)
 const KOREA_CENTER = [36.3, 127.8]
@@ -80,8 +81,10 @@ function FitBounds({ positions }) {
   return null
 }
 
-function ExhibitionMap({ exhibitions, favoriteIds, location }) {
+function ExhibitionMap({ exhibitions, favoriteIds, recordMap, location }) {
   const { venues, missingCount } = groupByVenue(exhibitions)
+  // 좁은 화면에서도 팝업이 지도 밖으로 나가지 않게 폭을 맞춘다
+  const popupWidth = Math.min(280, window.innerWidth - 120)
 
   const positions = venues.map((venue) => venue.position)
   if (location) positions.push([location.lat, location.lng])
@@ -126,7 +129,7 @@ function ExhibitionMap({ exhibitions, favoriteIds, location }) {
             )}
             title={venue.name}
           >
-            <Popup maxWidth={280}>
+            <Popup maxWidth={popupWidth} minWidth={popupWidth} autoPanPaddingTopLeft={[16, 64]}>
               <div className="map-popup">
                 <p className="map-popup-venue">
                   {venue.name}
@@ -140,9 +143,9 @@ function ExhibitionMap({ exhibitions, favoriteIds, location }) {
                       exhibition.endDate
                     )
                     const priceLabel = getPriceLabel(exhibition)
-                    const linkUrl =
-                      `/api/culture-link?seq=${encodeURIComponent(exhibition.id)}` +
-                      `&title=${encodeURIComponent(exhibition.title)}`
+                    const isFreeExhibition = priceLabel === '무료'
+                    const record = recordMap.get(exhibition.id)
+                    const linkUrl = getExhibitionLink(exhibition)
 
                     return (
                       <li key={exhibition.id}>
@@ -156,8 +159,18 @@ function ExhibitionMap({ exhibitions, favoriteIds, location }) {
                           <span className={`status-badge status-badge-${status.key}`}>
                             {status.label}
                           </span>
-                          {exhibition.startDate} – {exhibition.endDate}
-                          {priceLabel && ` · ${priceLabel}`}
+                          {isFreeExhibition && (
+                            <span className="status-badge status-badge-free">무료</span>
+                          )}
+                          {record && (
+                            <span className="map-popup-visited">
+                              다녀옴{record.rating > 0 && ` ★${record.rating}`}
+                            </span>
+                          )}
+                          <span>
+                            {exhibition.startDate} – {exhibition.endDate}
+                            {priceLabel && !isFreeExhibition && ` · ${priceLabel}`}
+                          </span>
                         </span>
                       </li>
                     )

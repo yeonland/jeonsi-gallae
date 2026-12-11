@@ -4,7 +4,9 @@ import ExhibitionCard from './components/ExhibitionCard'
 import {
   getCultureExhibitions,
   getExhibitionPrices,
+  getMuseumExhibitions,
 } from './api/cultureApi'
+import { mergeExhibitions } from './utils/mergeExhibitions'
 import { useFavorites } from './hooks/useFavorites'
 import { useRecords } from './hooks/useRecords'
 import RecordDialog from './components/RecordDialog'
@@ -43,6 +45,72 @@ const INITIAL_FILTERS = {
   sort: 'recommended',
 }
 
+// 주소(쿼리스트링) ↔ 화면 상태. 새로고침·링크 공유 때 같은 화면을 보여준다
+const URL_KEYS = {
+  keyword: 'q',
+  quick: 'quick',
+  region: 'region',
+  visitDate: 'date',
+  sort: 'sort',
+}
+
+const VIEWS = ['all', 'favorites', 'records', 'past']
+const DISPLAYS = ['list', 'calendar', 'map']
+
+function readUrlState() {
+  const params = new URLSearchParams(window.location.search)
+  const filters = { ...INITIAL_FILTERS }
+
+  const keyword = params.get(URL_KEYS.keyword)
+  if (keyword) filters.keyword = keyword.slice(0, 100)
+
+  const quick = params.get(URL_KEYS.quick)
+  if (QUICK_FILTERS.some((option) => option.key === quick)) filters.quick = quick
+
+  const region = params.get(URL_KEYS.region)
+  if (region) filters.region = region
+
+  const visitDate = params.get(URL_KEYS.visitDate)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(visitDate || '')) filters.visitDate = visitDate
+
+  // 가까운 순은 위치 권한이 필요해 주소로는 복원하지 않는다
+  const sort = params.get(URL_KEYS.sort)
+  if (sort !== 'distance' && SORT_OPTIONS.some((option) => option.key === sort)) {
+    filters.sort = sort
+  }
+
+  const view = params.get('view')
+  const display = params.get('display')
+
+  return {
+    filters,
+    view: VIEWS.includes(view) ? view : 'all',
+    display: DISPLAYS.includes(display) ? display : 'list',
+  }
+}
+
+function writeUrlState({ filters, view, display }) {
+  const params = new URLSearchParams()
+
+  Object.entries(URL_KEYS).forEach(([name, key]) => {
+    if (filters[name] !== INITIAL_FILTERS[name] && filters[name] !== 'distance') {
+      params.set(key, filters[name])
+    }
+  })
+
+  if (view !== 'all') params.set('view', view)
+  if (display !== 'list') params.set('display', display)
+
+  const query = params.toString()
+  const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+
+  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+    window.history.replaceState(null, '', nextUrl)
+  }
+}
+
+const initialUrlState = readUrlState()
+
 function formatMonthDay(dateString) {
   const [, month, day] = dateString.split('-').map(Number)
 
@@ -55,24 +123,40 @@ function App() {
   const [error, setError] = useState('')
   const [prices, setPrices] = useState({})
   const [priceProgress, setPriceProgress] = useState(null)
-  const [filters, setFilters] = useState(INITIAL_FILTERS)
-  const [view, setView] = useState('all')
-  const [display, setDisplay] = useState('list')
+  const [filters, setFilters] = useState(initialUrlState.filters)
+  const [view, setView] = useState(initialUrlState.view)
+  const [display, setDisplay] = useState(initialUrlState.display)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [location, setLocation] = useState(null)
   const [locationStatus, setLocationStatus] = useState('idle')
   const { favorites, favoriteIds, toggleFavorite } = useFavorites()
-  const { records, recordMap, saveRecord, removeRecord } = useRecords()
+  const { records, recordMap, saveRecord, removeRecord, importRecords } =
+    useRecords()
   const [recordTarget, setRecordTarget] = useState(null)
   const [pastExhibitions, setPastExhibitions] = useState([])
   const [pastStatus, setPastStatus] = useState('idle')
 
   useEffect(() => {
     async function loadExhibitions() {
-      try {
-        const data = await getCultureExhibitions()
+      // 두 출처를 함께 받되, 박물관 쪽이 실패해도 기존 전시는 그대로 보여준다
+      const [culture, museum] = await Promise.allSettled([
+        getCultureExhibitions(),
+        getMuseumExhibitions(),
+      ])
 
-        setExhibitions(data)
+      try {
+        if (museum.status === 'rejected') console.error(museum.reason)
+
+        if (culture.status === 'rejected' && museum.status === 'rejected') {
+          throw culture.reason
+        }
+
+        setExhibitions(
+          mergeExhibitions(
+            culture.status === 'fulfilled' ? culture.value : [],
+            museum.status === 'fulfilled' ? museum.value : []
+          )
+        )
       } catch (error) {
         console.error(error)
 
@@ -86,6 +170,15 @@ function App() {
 
     loadExhibitions()
   }, [])
+
+  // 주소에 view=past가 있으면 첫 화면에서 바로 지난 전시를 불러온다
+  useEffect(() => {
+    if (initialUrlState.view === 'past') loadPastExhibitions()
+  }, [])
+
+  useEffect(() => {
+    writeUrlState({ filters, view, display })
+  }, [filters, view, display])
 
   // 목록을 먼저 보여주고, 관람료는 뒤에서 이어서 받아 합친다
   useEffect(() => {
@@ -400,6 +493,7 @@ function App() {
             <RecordList
               records={records}
               onEdit={(exhibition) => setRecordTarget(exhibition)}
+              onImport={importRecords}
             />
           )}
 
@@ -564,6 +658,7 @@ function App() {
                 <ExhibitionMap
                   exhibitions={filteredExhibitions}
                   favoriteIds={favoriteIds}
+                  recordMap={recordMap}
                   location={location}
                 />
               </Suspense>
