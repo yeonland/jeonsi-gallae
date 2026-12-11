@@ -20,6 +20,10 @@
   --color-ended: #777777;
   --color-ended-bg: #f1f1f1;
 
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system,
+    BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    sans-serif;
+
   --content-width: 1080px;
   --page-gutter: 48px;
 }
@@ -35,13 +39,15 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  font-family: Pretendard, Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--color-text);
   background: var(--color-background);
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 

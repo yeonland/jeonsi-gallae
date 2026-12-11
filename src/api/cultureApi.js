@@ -68,8 +68,13 @@ export async function getExhibitionPrices(onPage, signal) {
 }
 
 // 국립지방박물관 전시 (서버에서 기존 전시와 같은 모양으로 바꿔서 준다)
+// 박물관 쪽이 늦어도 화면이 오래 기다리지 않도록 시간 제한을 둔다
+const MUSEUM_TIMEOUT_MS = 15000
+
 export async function getMuseumExhibitions() {
-  const response = await fetch('/api/museum')
+  const response = await fetch('/api/museum', {
+    signal: AbortSignal.timeout(MUSEUM_TIMEOUT_MS),
+  })
 
   if (!response.ok) {
     throw new Error('박물관 전시 정보를 불러오지 못했습니다.')

@@ -7,6 +7,9 @@ const MUSEUM_API_URL =
 const PAGE_SIZE = 500
 const MAX_PAGES = 10
 
+// 박물관 API가 응답하지 않을 때 함수가 끝없이 기다리지 않도록 페이지마다 시간 제한을 둔다
+const PAGE_TIMEOUT_MS = 8000
+
 // API에 좌표·지역이 없어 13개 박물관의 위치를 직접 둔다
 // (좌표는 박물관 위치를 지도에 표시하기 위한 근삿값)
 export const MUSEUMS = [
@@ -178,7 +181,21 @@ async function fetchPage(serviceKey, pageNo) {
   const url =
     `${MUSEUM_API_URL}?serviceKey=${serviceKey}` +
     `&numOfRows=${PAGE_SIZE}&pageNo=${pageNo}`
-  const response = await fetch(url, { headers: { Accept: 'application/json' } })
+  let response
+
+  try {
+    response = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+    })
+  } catch (error) {
+    if (error.name === 'TimeoutError') {
+      throw new MuseumApiError(504, `박물관 API가 ${PAGE_TIMEOUT_MS / 1000}초 안에 응답하지 않았습니다.`)
+    }
+
+    throw error
+  }
+
   // 오류 원문에 키가 섞여 나오지 않게 가린다
   const text = (await response.text()).replaceAll(serviceKey, '[KEY]')
 
@@ -209,9 +226,15 @@ export async function fetchMuseumExhibitions(serviceKey) {
   )
   const items = [...first.items]
 
+  // 첫 페이지 뒤에서 실패하면 받은 데까지만 쓴다
   for (let pageNo = 2; pageNo <= totalPages; pageNo++) {
-    const page = await fetchPage(serviceKey, pageNo)
-    items.push(...page.items)
+    try {
+      const page = await fetchPage(serviceKey, pageNo)
+      items.push(...page.items)
+    } catch (error) {
+      console.error(error)
+      break
+    }
   }
 
   const today = getToday()
