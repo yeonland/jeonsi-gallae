@@ -32,6 +32,9 @@ const DISPLAY_OPTIONS = [
 
 const PAGE_SIZE = 12
 
+// 지난 전시 탭은 최근 이 기간 안에 끝난 전시를 보여준다 (api/_lib/culture.js와 같은 값)
+const PAST_DAYS = 90
+
 const INITIAL_FILTERS = {
   keyword: '',
   quick: 'all',
@@ -61,6 +64,8 @@ function App() {
   const { favorites, favoriteIds, toggleFavorite } = useFavorites()
   const { records, recordMap, saveRecord, removeRecord } = useRecords()
   const [recordTarget, setRecordTarget] = useState(null)
+  const [pastExhibitions, setPastExhibitions] = useState([])
+  const [pastStatus, setPastStatus] = useState('idle')
 
   useEffect(() => {
     async function loadExhibitions() {
@@ -144,12 +149,44 @@ function App() {
     setVisibleCount(PAGE_SIZE)
   }
 
+  // 지난 전시는 탭을 처음 열 때만 불러온다
+  async function loadPastExhibitions() {
+    setPastStatus('loading')
+
+    try {
+      const today = getTodayString()
+      const data = await getCultureExhibitions('past')
+
+      // 기간 안에 시작해 아직 진행 중인 전시도 섞여 오므로 끝난 전시만 남긴다
+      setPastExhibitions(
+        data.filter((exhibition) => exhibition.endDate && exhibition.endDate < today)
+      )
+      setPastStatus('done')
+    } catch (error) {
+      console.error(error)
+      setPastStatus('error')
+    }
+  }
+
   function showView(nextView) {
     setView(nextView)
     setVisibleCount(PAGE_SIZE)
+
+    if (nextView === 'past' && (pastStatus === 'idle' || pastStatus === 'error')) {
+      loadPastExhibitions()
+    }
   }
 
-  const regions = getRegions(exhibitions)
+  const isPast = view === 'past'
+
+  const regions = getRegions(isPast ? pastExhibitions : exhibitions)
+
+  const listLoading = isPast
+    ? pastStatus === 'idle' || pastStatus === 'loading'
+    : isLoading
+  const listError = isPast
+    ? pastStatus === 'error' && '지난 전시 정보를 불러오지 못했습니다.'
+    : error
 
   const withPrice = (exhibition) =>
     exhibition.id in prices
@@ -166,9 +203,12 @@ function App() {
       .map((record) => record.exhibition),
   ]
 
-  const baseList = (view === 'favorites' ? favorites : exhibitions).map(
-    withPrice
-  )
+  const sourceList = {
+    favorites,
+    past: pastExhibitions,
+  }[view] || exhibitions
+
+  const baseList = sourceList.map(withPrice)
 
   // 찜 목록은 종료된 전시도 남겨 두고, 나머지 조건만 적용
   const quickConditions = getQuickFilterConditions(filters.quick)
@@ -182,13 +222,23 @@ function App() {
         : quickConditions.status,
     favorites: tasteExhibitions,
     location,
+    // 지난 전시는 관람 상태·날짜 조건 없이 최근 종료순으로만 본다
+    ...(isPast && {
+      status: 'any',
+      weekendOnly: false,
+      freeOnly: false,
+      visitDate: '',
+      sort: 'ended',
+    }),
   }
 
   const filteredExhibitions = filterExhibitions(baseList, filterOptions)
 
   const isDistanceSort = filters.sort === 'distance' && Boolean(location)
-  const isMap = display === 'map'
-  const isCalendar = display === 'calendar'
+  // 지난 전시에는 달력이 없으므로 목록으로 보여준다
+  const currentDisplay = isPast && display === 'calendar' ? 'list' : display
+  const isMap = currentDisplay === 'map'
+  const isCalendar = currentDisplay === 'calendar'
 
   // 달력의 날짜별 개수는 관람일을 뺀 나머지 조건으로 센다
   const calendarExhibitions = isCalendar
@@ -197,7 +247,7 @@ function App() {
 
   // 달력에서 날짜를 고르기 전에는 아래 목록을 비워 둔다
   const showGrid =
-    !isMap && !(isCalendar && !filters.visitDate && !isLoading && !error)
+    !isMap && !(isCalendar && !filters.visitDate && !listLoading && !listError)
 
   const locationMessage = {
     loading: '현재 위치를 확인하는 중이에요',
@@ -214,7 +264,7 @@ function App() {
     : filteredExhibitions
 
   const endedFavorites =
-    isFavoritesView && display === 'list'
+    isFavoritesView && currentDisplay === 'list'
       ? filteredExhibitions
           .filter(isEnded)
           .sort((a, b) => b.endDate.localeCompare(a.endDate))
@@ -231,6 +281,8 @@ function App() {
     emptyMessage = '아직 찜한 전시가 없습니다. 마음에 드는 전시의 ♡를 눌러 보세요.'
   } else if (endedFavorites.length > 0) {
     emptyMessage = '지금 볼 수 있는 찜한 전시가 없어요. 끝난 전시는 아래 지난 전시에 있어요.'
+  } else if (isPast && pastExhibitions.length === 0) {
+    emptyMessage = '최근에 끝난 전시 정보가 없습니다.'
   } else if (view === 'all' && exhibitions.length === 0) {
     emptyMessage = '지금 볼 수 있는 전시 정보가 없습니다.'
   }
@@ -331,6 +383,17 @@ function App() {
               관람 기록
               <span>{records.length}</span>
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isPast}
+              className={isPast ? 'is-active' : ''}
+              onClick={() => showView('past')}
+            >
+              지난 전시
+              {pastStatus === 'done' && <span>{pastExhibitions.length}</span>}
+            </button>
           </div>
 
           {isRecords && (
@@ -344,6 +407,7 @@ function App() {
           <>
 
             <div className="filter-bar">
+              {!isPast && (
               <div
                 className="filter-chips"
                 role="radiogroup"
@@ -376,8 +440,10 @@ function App() {
                   )
                 })}
               </div>
+              )}
 
               <div className="filter-selects">
+                {!isPast && (
                 <div className="date-field">
                   <label htmlFor="visit-date">관람일</label>
                   <input
@@ -400,6 +466,7 @@ function App() {
                     </button>
                   )}
                 </div>
+                )}
 
                 <label className="sr-only" htmlFor="region">지역</label>
                 <select
@@ -417,6 +484,8 @@ function App() {
                   ))}
                 </select>
 
+                {!isPast && (
+                <>
                 <label className="sr-only" htmlFor="sort">정렬</label>
                 <select
                   id="sort"
@@ -431,12 +500,19 @@ function App() {
                     </option>
                   ))}
                 </select>
+                </>
+                )}
               </div>
             </div>
 
-            {!isLoading && !error && (
+            {!listLoading && !listError && (
               <p className="result-summary" aria-live="polite">
                 <strong>{filteredExhibitions.length}</strong>개의 전시
+                {isPast && (
+                  <span className="result-note">
+                    최근 {PAST_DAYS}일 안에 끝난 전시를 최근 종료순으로 보여줘요
+                  </span>
+                )}
                 {filters.quick === 'free' && isPriceLoading && (
                   <span className="result-note">
                     관람료를 확인하는 중이라 결과가 늘어날 수 있어요
@@ -461,13 +537,15 @@ function App() {
                   role="radiogroup"
                   aria-label="보기 방식"
                 >
-                  {DISPLAY_OPTIONS.map((option) => (
+                  {DISPLAY_OPTIONS.filter(
+                    (option) => !(isPast && option.key === 'calendar')
+                  ).map((option) => (
                     <button
                       key={option.key}
                       type="button"
                       role="radio"
-                      aria-checked={display === option.key}
-                      className={display === option.key ? 'is-active' : ''}
+                      aria-checked={currentDisplay === option.key}
+                      className={currentDisplay === option.key ? 'is-active' : ''}
                       onClick={() => setDisplay(option.key)}
                     >
                       {option.label}
@@ -477,7 +555,7 @@ function App() {
               </p>
             )}
 
-            {!isLoading && !error && isMap && (
+            {!listLoading && !listError && isMap && (
               <Suspense
                 fallback={
                   <p className="exhibition-empty">지도를 불러오는 중입니다.</p>
@@ -491,7 +569,7 @@ function App() {
               </Suspense>
             )}
 
-            {!isLoading && !error && isCalendar && (
+            {!listLoading && !listError && isCalendar && (
               <>
                 <ExhibitionCalendar
                   exhibitions={calendarExhibitions}
@@ -510,22 +588,24 @@ function App() {
 
             {showGrid && (
             <div className="exhibition-grid">
-              {isLoading && (
-                <p className="exhibition-empty">전시 정보를 불러오는 중입니다.</p>
+              {listLoading && (
+                <p className="exhibition-empty">
+                  {isPast ? '지난 전시를' : '전시 정보를'} 불러오는 중입니다.
+                </p>
               )}
 
-              {error && (
-                <p className="exhibition-empty">{error}</p>
+              {listError && (
+                <p className="exhibition-empty">{listError}</p>
               )}
 
-              {!isLoading &&
-                !error &&
+              {!listLoading &&
+                !listError &&
                 listExhibitions.length === 0 && (
                   <p className="exhibition-empty">{emptyMessage}</p>
                 )}
 
-              {!isLoading &&
-                !error &&
+              {!listLoading &&
+                !listError &&
                 visibleExhibitions.map((exhibition) => (
                   <ExhibitionCard
                     key={exhibition.id}
@@ -544,8 +624,8 @@ function App() {
             </div>
             )}
 
-            {!isLoading &&
-              !error &&
+            {!listLoading &&
+              !listError &&
               showGrid &&
               visibleCount < listExhibitions.length && (
                 <button
@@ -562,7 +642,7 @@ function App() {
                 </button>
               )}
 
-            {!isLoading && endedFavorites.length > 0 && (
+            {!listLoading && endedFavorites.length > 0 && (
               <section className="past-favorites" aria-labelledby="past-favorites-title">
                 <h3 id="past-favorites-title">
                   지난 전시
