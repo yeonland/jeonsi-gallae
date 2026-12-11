@@ -10,6 +10,8 @@ import { useRecords } from './hooks/useRecords'
 import RecordDialog from './components/RecordDialog'
 import RecordList from './components/RecordList'
 import ExhibitionCalendar from './components/ExhibitionCalendar'
+import SearchExtras from './components/SearchExtras'
+import { usePastSearch } from './hooks/usePastSearch'
 import {
   SORT_OPTIONS,
   QUICK_FILTERS,
@@ -66,6 +68,8 @@ function App() {
   const [recordTarget, setRecordTarget] = useState(null)
   const [pastExhibitions, setPastExhibitions] = useState([])
   const [pastStatus, setPastStatus] = useState('idle')
+  // 전체 전시 탭에서 검색하면 지난 전시도 함께 찾는다
+  const pastSearch = usePastSearch(filters.keyword, view === 'all')
 
   useEffect(() => {
     async function loadExhibitions() {
@@ -275,6 +279,10 @@ function App() {
   const isFiltered =
     JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)
 
+  const hasKeyword = filters.keyword.trim() !== ''
+  const showSearchExtras =
+    view === 'all' && hasKeyword && currentDisplay === 'list' && !listLoading
+
   let emptyMessage = '조건에 맞는 전시가 없습니다. 필터를 바꿔 보세요.'
 
   if (view === 'favorites' && favorites.length === 0) {
@@ -283,6 +291,8 @@ function App() {
     emptyMessage = '지금 볼 수 있는 찜한 전시가 없어요. 끝난 전시는 아래 지난 전시에 있어요.'
   } else if (isPast && pastExhibitions.length === 0) {
     emptyMessage = '최근에 끝난 전시 정보가 없습니다.'
+  } else if (showSearchExtras) {
+    emptyMessage = '지금 볼 수 있는 전시 중에는 찾는 전시가 없어요. 아래 지난 전시도 확인해 보세요.'
   } else if (view === 'all' && exhibitions.length === 0) {
     emptyMessage = '지금 볼 수 있는 전시 정보가 없습니다.'
   }
@@ -523,6 +533,14 @@ function App() {
                     관람료 정보를 일부 불러오지 못했어요
                   </span>
                 )}
+                {showSearchExtras &&
+                  pastSearch.status === 'done' &&
+                  pastSearch.exhibitions.length > 0 && (
+                    <a className="result-jump" href="#search-past">
+                      지난 전시 {pastSearch.exhibitions.length}
+                      {pastSearch.hasMore && '+'}개도 찾았어요 ↓
+                    </a>
+                  )}
                 {filters.sort === 'distance' && locationMessage && (
                   <span className="result-note">{locationMessage}</span>
                 )}
@@ -641,6 +659,18 @@ function App() {
                   </span>
                 </button>
               )}
+
+            {showSearchExtras && (
+              <SearchExtras
+                keyword={filters.keyword}
+                records={records}
+                pastSearch={pastSearch}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+                recordMap={recordMap}
+                onRecord={setRecordTarget}
+              />
+            )}
 
             {!listLoading && endedFavorites.length > 0 && (
               <section className="past-favorites" aria-labelledby="past-favorites-title">

@@ -60,6 +60,45 @@ export async function getCultureExhibitions(period) {
 
   const xmlText = await response.text()
 
+  return parseExhibitions(xmlText)
+}
+
+// 지난 전시 검색: 2014년부터 어제까지 제목에 검색어가 들어간 전시를
+// 최근 것부터 페이지별로 받는다 (공공 API는 제목만 검색한다)
+export const PAST_SEARCH_FROM = '20140101'
+const PAST_SEARCH_ROWS = 100
+
+export async function searchPastExhibitions(keyword, page, signal) {
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    .toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+
+  const params = new URLSearchParams({
+    keyword,
+    from: PAST_SEARCH_FROM,
+    to: yesterday.replaceAll('-', ''),
+    page: String(page),
+    rows: String(PAST_SEARCH_ROWS),
+    order: 'newest',
+  })
+
+  const response = await fetch(`/api/culture-search?${params}`, { signal })
+
+  if (!response.ok) {
+    throw new Error('지난 전시를 검색하지 못했습니다.')
+  }
+
+  const xmlText = await response.text()
+  const totalCount =
+    Number.parseInt(xmlText.match(/<totalCount>(\d+)/)?.[1], 10) || 0
+  const lastPage = Math.ceil(totalCount / PAST_SEARCH_ROWS)
+
+  return {
+    exhibitions: parseExhibitions(xmlText),
+    hasMore: page < lastPage,
+  }
+}
+
+function parseExhibitions(xmlText) {
   const parser = new DOMParser()
   const xml = parser.parseFromString(xmlText, 'text/xml')
 

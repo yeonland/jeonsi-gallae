@@ -1492,13 +1492,15 @@
   }
 }
 
-/* 찜한 전시 - 지난 전시 */
+/* 찜한 전시 - 지난 전시, 검색 결과의 추가 묶음 */
+.search-extra,
 .past-favorites {
   margin-top: 48px;
   padding-top: 24px;
   border-top: 1px solid var(--color-line);
 }
 
+.search-extra h3,
 .past-favorites h3 {
   margin: 0;
   display: flex;
@@ -1507,12 +1509,14 @@
   font-size: 1.125rem;
 }
 
+.search-extra h3 span,
 .past-favorites h3 span {
   color: var(--color-text-secondary);
   font-size: 0.9375rem;
   font-weight: 400;
 }
 
+.search-extra > p:not(.exhibition-empty),
 .past-favorites > p {
   margin: 6px 0 20px;
   color: var(--color-text-secondary);
@@ -1522,4 +1526,18 @@
 .exhibition-grid.is-past .exhibition-card-poster img {
   filter: grayscale(0.8);
   opacity: 0.75;
+}
+
+.search-extra {
+  scroll-margin-top: 16px;
+}
+
+.result-jump {
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.result-jump:hover {
+  text-decoration: underline;
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { getExhibitionStatus } from '../utils/getExhibitionStatus'
 import { getDaysLeft, getPriceLabel } from '../utils/exhibitionFilters'
 
@@ -20,6 +21,9 @@ function ExhibitionCard({
     exhibition.endDate
   )
 
+  // 오래된 전시는 포스터 주소가 깨진 경우가 있어, 실패하면 제목으로 대신한다
+  const [isPosterBroken, setIsPosterBroken] = useState(false)
+
   const daysLeft = getDaysLeft(exhibition.endDate)
   const priceLabel = getPriceLabel(exhibition)
   // 무료는 위쪽 뱃지로 강조하고, 금액 안내는 아래 정보 줄에 둔다
@@ -38,11 +42,12 @@ function ExhibitionCard({
         rel="noopener noreferrer"
         aria-label={`${exhibition.title} 상세 페이지 열기 (새 창)`}
       >
-        {exhibition.thumbnail ? (
+        {exhibition.thumbnail && !isPosterBroken ? (
           <img
             src={exhibition.thumbnail}
             alt=""
             loading="lazy"
+            onError={() => setIsPosterBroken(true)}
           />
         ) : (
           <strong>{exhibition.title}</strong>
