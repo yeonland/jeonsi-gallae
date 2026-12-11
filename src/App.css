@@ -11,6 +11,10 @@
 
 /* 헤더 */
 
+.logo-mark {
+  flex-shrink: 0;
+}
+
 .header {
   height: 60px;
   display: flex;
@@ -22,6 +26,9 @@
 
 .logo {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.05em;
