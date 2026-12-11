@@ -9,6 +9,7 @@ import { useFavorites } from './hooks/useFavorites'
 import { useRecords } from './hooks/useRecords'
 import RecordDialog from './components/RecordDialog'
 import RecordList from './components/RecordList'
+import ExhibitionCalendar from './components/ExhibitionCalendar'
 import {
   SORT_OPTIONS,
   QUICK_FILTERS,
@@ -22,6 +23,12 @@ import {
 // 지도 라이브러리는 지도 보기를 처음 열 때만 불러온다
 const ExhibitionMap = lazy(() => import('./components/ExhibitionMap'))
 
+const DISPLAY_OPTIONS = [
+  { key: 'list', label: '목록' },
+  { key: 'calendar', label: '달력' },
+  { key: 'map', label: '지도' },
+]
+
 const PAGE_SIZE = 12
 
 const INITIAL_FILTERS = {
@@ -30,6 +37,12 @@ const INITIAL_FILTERS = {
   region: 'all',
   visitDate: '',
   sort: 'recommended',
+}
+
+function formatMonthDay(dateString) {
+  const [, month, day] = dateString.split('-').map(Number)
+
+  return `${month}월 ${day}일`
 }
 
 function App() {
@@ -159,7 +172,7 @@ function App() {
   // 찜 목록은 종료된 전시도 남겨 두고, 나머지 조건만 적용
   const quickConditions = getQuickFilterConditions(filters.quick)
 
-  const filteredExhibitions = filterExhibitions(baseList, {
+  const filterOptions = {
     ...filters,
     ...quickConditions,
     status:
@@ -168,10 +181,22 @@ function App() {
         : quickConditions.status,
     favorites: tasteExhibitions,
     location,
-  })
+  }
+
+  const filteredExhibitions = filterExhibitions(baseList, filterOptions)
 
   const isDistanceSort = filters.sort === 'distance' && Boolean(location)
   const isMap = display === 'map'
+  const isCalendar = display === 'calendar'
+
+  // 달력의 날짜별 개수는 관람일을 뺀 나머지 조건으로 센다
+  const calendarExhibitions = isCalendar
+    ? filterExhibitions(baseList, { ...filterOptions, visitDate: '' })
+    : []
+
+  // 달력에서 날짜를 고르기 전에는 아래 목록을 비워 둔다
+  const showGrid =
+    !isMap && !(isCalendar && !filters.visitDate && !isLoading && !error)
 
   const locationMessage = {
     loading: '현재 위치를 확인하는 중이에요',
@@ -418,10 +443,7 @@ function App() {
                   role="radiogroup"
                   aria-label="보기 방식"
                 >
-                  {[
-                    { key: 'list', label: '목록' },
-                    { key: 'map', label: '지도' },
-                  ].map((option) => (
+                  {DISPLAY_OPTIONS.map((option) => (
                     <button
                       key={option.key}
                       type="button"
@@ -451,7 +473,24 @@ function App() {
               </Suspense>
             )}
 
-            {!isMap && (
+            {!isLoading && !error && isCalendar && (
+              <>
+                <ExhibitionCalendar
+                  exhibitions={calendarExhibitions}
+                  favoriteIds={favoriteIds}
+                  selectedDate={filters.visitDate}
+                  onSelectDate={(date) => updateFilter('visitDate', date)}
+                />
+
+                <p className="calendar-selection" aria-live="polite">
+                  {filters.visitDate
+                    ? `${formatMonthDay(filters.visitDate)}에 볼 수 있는 전시 ${filteredExhibitions.length}개`
+                    : '날짜를 누르면 그날 볼 수 있는 전시가 아래에 나와요.'}
+                </p>
+              </>
+            )}
+
+            {showGrid && (
             <div className="exhibition-grid">
               {isLoading && (
                 <p className="exhibition-empty">전시 정보를 불러오는 중입니다.</p>
@@ -489,7 +528,7 @@ function App() {
 
             {!isLoading &&
               !error &&
-              !isMap &&
+              showGrid &&
               visibleCount < filteredExhibitions.length && (
                 <button
                   type="button"
