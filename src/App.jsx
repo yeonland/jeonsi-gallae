@@ -11,7 +11,7 @@ import { useFavorites } from './hooks/useFavorites'
 import { useRecords } from './hooks/useRecords'
 import RecordDialog from './components/RecordDialog'
 import RecordList from './components/RecordList'
-import { HeartIcon, SearchIcon, TicketIcon } from './components/NavIcons'
+import { HeartIcon, LogoMark, SearchIcon, TicketIcon } from './components/NavIcons'
 import ExhibitionCalendar from './components/ExhibitionCalendar'
 import SearchExtras from './components/SearchExtras'
 import { usePastSearch } from './hooks/usePastSearch'
@@ -400,6 +400,7 @@ function App() {
     <div className="app" id="top">
       <header className="header">
         <a href="#top" className="logo">
+          <LogoMark />
           전시갈래
         </a>
 

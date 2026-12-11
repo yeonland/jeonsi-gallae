@@ -43,3 +43,26 @@ export function TicketIcon() {
     </Icon>
   )
 }
+
+// 로고 마크: 파비콘(public/favicon.svg)과 같은 그림. 한 길이 두 갈래로 나뉘는 모양
+export function LogoMark() {
+  return (
+    <svg
+      className="logo-mark"
+      width="28"
+      height="28"
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+    >
+      <rect width="64" height="64" rx="14" fill="#C9452D" />
+      <path
+        d="M14 32H30M30 32L46 16M30 32L46 48M40 16H46V22M40 48H46V42"
+        fill="none"
+        stroke="#F7F4EE"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
