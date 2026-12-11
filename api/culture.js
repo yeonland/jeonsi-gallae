@@ -9,18 +9,24 @@ export default async function handler(request, response) {
     })
   }
 
+  // ?period=past면 최근에 끝난 전시를, 아니면 진행 중·예정 전시를 받는다
+  const period = request.query.period === 'past' ? 'past' : 'current'
+
   try {
-    const xmlText = await fetchListXml(serviceKey)
+    const xmlText = await fetchListXml(serviceKey, period)
 
     response.setHeader(
       'Content-Type',
       'application/xml; charset=utf-8'
     )
 
-    // 같은 응답을 1시간 동안 CDN에 캐시해 API 호출 수를 줄인다
+    // 같은 응답을 CDN에 캐시해 API 호출 수를 줄인다
+    // (지난 전시는 하루에 한 번만 바뀌므로 더 오래 둔다)
     response.setHeader(
       'Cache-Control',
-      's-maxage=3600, stale-while-revalidate=86400'
+      period === 'past'
+        ? 's-maxage=21600, stale-while-revalidate=86400'
+        : 's-maxage=3600, stale-while-revalidate=86400'
     )
 
     return response.status(200).send(xmlText)

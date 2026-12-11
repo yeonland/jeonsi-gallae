@@ -125,10 +125,19 @@
   display: flex;
   gap: 24px;
   border-bottom: 1px solid var(--color-line);
+  /* 탭이 화면보다 넓으면 줄바꿈 대신 옆으로 넘겨 본다 */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.view-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .view-tabs button {
+  flex-shrink: 0;
   height: 48px;
+  white-space: nowrap;
   margin-bottom: -1px;
   padding: 0;
   display: inline-flex;
@@ -600,12 +609,12 @@
   }
 
   .view-tabs {
-    gap: 20px;
+    gap: 16px;
   }
 
   .view-tabs button {
     height: 44px;
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
 
   .filter-bar {
@@ -1212,4 +1221,305 @@
   .record-dialog form {
     padding: 20px;
   }
+}
+
+/* 달력 보기 */
+.calendar {
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.calendar-header {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-header h3 {
+  min-width: 128px;
+  margin: 0;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.calendar-nav,
+.calendar-today {
+  height: 32px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.calendar-nav {
+  width: 32px;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.calendar-nav:disabled {
+  color: var(--color-line);
+  cursor: default;
+}
+
+.calendar-today {
+  margin-left: auto;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+.calendar-nav:not(:disabled):hover,
+.calendar-today:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekday {
+  padding: 4px 0 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.calendar-weekday-0 {
+  color: var(--color-primary);
+}
+
+.calendar-weekday-6 {
+  color: var(--color-upcoming);
+}
+
+.calendar-day {
+  min-height: 76px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-day:not(:disabled):hover {
+  border-color: var(--color-text);
+}
+
+.calendar-day.is-outside {
+  opacity: 0.45;
+}
+
+.calendar-day.is-past {
+  background: transparent;
+  color: var(--color-line);
+  cursor: default;
+}
+
+.calendar-day-number {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.calendar-day-0:not(.is-past) .calendar-day-number {
+  color: var(--color-primary);
+}
+
+.calendar-day-6:not(.is-past) .calendar-day-number {
+  color: var(--color-upcoming);
+}
+
+.calendar-day.is-today .calendar-day-number {
+  min-width: 22px;
+  height: 22px;
+  margin: -2px 0 0 -4px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.calendar-day-count {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.calendar-day.has-deadline {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.calendar-day-deadline,
+.calendar-legend-deadline {
+  margin-top: auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.calendar-day.is-selected {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.calendar-day.is-selected .calendar-day-number,
+.calendar-day.is-selected .calendar-day-count {
+  color: var(--color-surface);
+}
+
+.calendar-legend {
+  margin: 14px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.calendar-legend {
+  column-gap: 14px;
+}
+
+.calendar-legend-deadline {
+  margin: 0;
+}
+
+.calendar-deadlines {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.calendar-deadlines h4 {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+}
+
+.calendar-deadlines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-deadlines button {
+  width: 100%;
+  padding: 6px 0;
+  display: flex;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-deadlines button:hover span {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.calendar-deadlines time {
+  flex-shrink: 0;
+  width: 64px;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.calendar-deadlines span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-selection {
+  margin: 20px 0 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .calendar {
+    padding: 12px;
+  }
+
+  .calendar-grid {
+    gap: 2px;
+  }
+
+  .calendar-day {
+    min-height: 58px;
+    padding: 6px 4px;
+    align-items: center;
+  }
+
+  .calendar-day.is-today .calendar-day-number {
+    margin: -2px 0 0;
+  }
+
+  .calendar-day-deadline {
+    padding: 0 4px;
+  }
+
+  .calendar-day-deadline-text {
+    display: none;
+  }
+
+  .calendar-day-count {
+    font-size: 0.6875rem;
+  }
+}
+
+/* 찜한 전시 - 지난 전시 */
+.past-favorites {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+
+.past-favorites h3 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1.125rem;
+}
+
+.past-favorites h3 span {
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.past-favorites > p {
+  margin: 6px 0 20px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.exhibition-grid.is-past .exhibition-card-poster img {
+  filter: grayscale(0.8);
+  opacity: 0.75;
 }
