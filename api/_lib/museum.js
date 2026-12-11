@@ -1,11 +1,17 @@
 // 국립지방박물관 통합 전시 정보 (문화공공데이터광장, 국립경주박물관 제공)
 // api/_lib 아래 파일은 Vercel이 함수로 배포하지 않는 공용 모듈이다
 
-const MUSEUM_API_URL =
-  'https://api.kcisa.kr/openapi/service/CNV/API_CNV_042/request'
+// HTTPS가 연결되지 않는 경우가 있어 HTTP 주소를 예비로 둔다
+const MUSEUM_API_URLS = [
+  'https://api.kcisa.kr/openapi/service/CNV/API_CNV_042/request',
+  'http://api.kcisa.kr/openapi/service/CNV/API_CNV_042/request',
+]
 
-const PAGE_SIZE = 500
+const PAGE_SIZE = 200
 const MAX_PAGES = 10
+// 한 번 요청을 기다리는 최대 시간, 전체 페이지를 받는 최대 시간
+const REQUEST_TIMEOUT_MS = 12000
+const TOTAL_BUDGET_MS = 45000
 
 // API에 좌표·지역이 없어 13개 박물관의 위치를 직접 둔다
 // (좌표는 박물관 위치를 지도에 표시하기 위한 근삿값)
@@ -26,9 +32,9 @@ export const MUSEUMS = [
 ]
 
 export class MuseumApiError extends Error {
-  constructor(status, body) {
+  constructor(status, body, attempts = []) {
     super(`박물관 API 오류: ${status}`)
-    this.detail = { status, body: String(body).slice(0, 300) }
+    this.detail = { status, body: String(body).slice(0, 300), attempts }
   }
 }
 
@@ -174,27 +180,81 @@ export function getToday() {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 }
 
-async function fetchPage(serviceKey, pageNo) {
-  const url =
-    `${MUSEUM_API_URL}?serviceKey=${serviceKey}` +
-    `&numOfRows=${PAGE_SIZE}&pageNo=${pageNo}`
-  const response = await fetch(url, { headers: { Accept: 'application/json' } })
-  // 오류 원문에 키가 섞여 나오지 않게 가린다
-  const text = (await response.text()).replaceAll(serviceKey, '[KEY]')
+// 요청 시도 기록 (debug=1 응답에서 어느 주소가 왜 실패했는지 확인용)
+function describeError(error) {
+  if (error?.name === 'TimeoutError') return 'timeout'
+  return error?.cause?.code || error?.message || String(error)
+}
 
-  if (!response.ok) throw new MuseumApiError(response.status, text)
+// HTTPS → HTTP 순서로 시도하고, 성공한 주소는 다음 페이지에도 쓴다
+async function fetchText(serviceKey, pageNo, state) {
+  const urls = state.baseUrl ? [state.baseUrl] : MUSEUM_API_URLS
+  let lastError
+
+  for (const baseUrl of urls) {
+    const url =
+      `${baseUrl}?serviceKey=${serviceKey}` +
+      `&numOfRows=${PAGE_SIZE}&pageNo=${pageNo}`
+    const startedAt = Date.now()
+
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      })
+      const text = await response.text()
+
+      state.attempts.push({
+        url: baseUrl.split('/openapi')[0],
+        pageNo,
+        status: response.status,
+        ms: Date.now() - startedAt,
+      })
+      state.baseUrl = baseUrl
+
+      return { response, text }
+    } catch (error) {
+      lastError = error
+      state.attempts.push({
+        url: baseUrl.split('/openapi')[0],
+        pageNo,
+        error: describeError(error),
+        ms: Date.now() - startedAt,
+      })
+    }
+  }
+
+  throw new MuseumApiError(
+    'unreachable',
+    `박물관 API에 연결하지 못했습니다: ${describeError(lastError)}`,
+    state.attempts
+  )
+}
+
+async function fetchPage(serviceKey, pageNo, state) {
+  const { response, text: rawText } = await fetchText(serviceKey, pageNo, state)
+  // 오류 원문에 키가 섞여 나오지 않게 가린다
+  const text = rawText.replaceAll(serviceKey, '[KEY]')
+
+  if (!response.ok) {
+    throw new MuseumApiError(response.status, text, state.attempts)
+  }
 
   let parsed
 
   try {
     parsed = parseItems(text)
   } catch {
-    throw new MuseumApiError(response.status, text)
+    throw new MuseumApiError(response.status, text, state.attempts)
   }
 
   // 정상 코드는 0000. 오류 응답이면 원문 일부를 함께 남긴다
   if (parsed.resultCode && !/^0+$/.test(parsed.resultCode)) {
-    throw new MuseumApiError(`${response.status} ${parsed.resultCode}`, text)
+    throw new MuseumApiError(
+      `${response.status} ${parsed.resultCode}`,
+      text,
+      state.attempts
+    )
   }
 
   return parsed
@@ -202,7 +262,9 @@ async function fetchPage(serviceKey, pageNo) {
 
 // 전체 페이지를 받아 진행 중·예정 전시만 돌려준다
 export async function fetchMuseumExhibitions(serviceKey) {
-  const first = await fetchPage(serviceKey, 1)
+  const state = { baseUrl: '', attempts: [] }
+  const startedAt = Date.now()
+  const first = await fetchPage(serviceKey, 1, state)
   const totalPages = Math.min(
     MAX_PAGES,
     Math.ceil(first.totalCount / PAGE_SIZE) || 1
@@ -210,7 +272,10 @@ export async function fetchMuseumExhibitions(serviceKey) {
   const items = [...first.items]
 
   for (let pageNo = 2; pageNo <= totalPages; pageNo++) {
-    const page = await fetchPage(serviceKey, pageNo)
+    // 시간이 모자라면 받은 데까지만 쓴다
+    if (Date.now() - startedAt > TOTAL_BUDGET_MS) break
+
+    const page = await fetchPage(serviceKey, pageNo, state)
     items.push(...page.items)
   }
 
@@ -225,5 +290,11 @@ export async function fetchMuseumExhibitions(serviceKey) {
     else skipped[result.skipped] += 1
   })
 
-  return { totalCount: first.totalCount, items, exhibitions, skipped }
+  return {
+    totalCount: first.totalCount,
+    items,
+    exhibitions,
+    skipped,
+    attempts: state.attempts,
+  }
 }

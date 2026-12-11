@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import './App.css'
 import ExhibitionCard from './components/ExhibitionCard'
 import {
@@ -118,7 +118,8 @@ function formatMonthDay(dateString) {
 }
 
 function App() {
-  const [exhibitions, setExhibitions] = useState([])
+  const [cultureExhibitions, setCultureExhibitions] = useState([])
+  const [museumExhibitions, setMuseumExhibitions] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [prices, setPrices] = useState({})
@@ -137,39 +138,25 @@ function App() {
   const [pastStatus, setPastStatus] = useState('idle')
 
   useEffect(() => {
-    async function loadExhibitions() {
-      // 두 출처를 함께 받되, 박물관 쪽이 실패해도 기존 전시는 그대로 보여준다
-      const [culture, museum] = await Promise.allSettled([
-        getCultureExhibitions(),
-        getMuseumExhibitions(),
-      ])
-
-      try {
-        if (museum.status === 'rejected') console.error(museum.reason)
-
-        if (culture.status === 'rejected' && museum.status === 'rejected') {
-          throw culture.reason
-        }
-
-        setExhibitions(
-          mergeExhibitions(
-            culture.status === 'fulfilled' ? culture.value : [],
-            museum.status === 'fulfilled' ? museum.value : []
-          )
-        )
-      } catch (error) {
+    // 기존 전시 목록을 먼저 보여준다
+    getCultureExhibitions()
+      .then(setCultureExhibitions)
+      .catch((error) => {
         console.error(error)
+        setError('전시 정보를 불러오지 못했습니다.')
+      })
+      .finally(() => setIsLoading(false))
 
-        setError(
-          '전시 정보를 불러오지 못했습니다.'
-        )
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    loadExhibitions()
+    // 박물관 전시는 뒤에서 따로 받아 합친다. 실패하거나 늦어도 목록은 그대로 쓸 수 있다
+    getMuseumExhibitions()
+      .then(setMuseumExhibitions)
+      .catch((error) => console.error(error))
   }, [])
+
+  const exhibitions = useMemo(
+    () => mergeExhibitions(cultureExhibitions, museumExhibitions),
+    [cultureExhibitions, museumExhibitions]
+  )
 
   // 주소에 view=past가 있으면 첫 화면에서 바로 지난 전시를 불러온다
   useEffect(() => {
