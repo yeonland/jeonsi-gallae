@@ -458,50 +458,76 @@ function App() {
           id="exhibitions"
           className="exhibition-section"
         >
-          <div className="view-tabs" role="tablist" aria-label="전시 목록 보기">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'all'}
-              className={view === 'all' ? 'is-active' : ''}
-              onClick={() => showView('all')}
-            >
-              전체 전시
-              {!isLoading && <span>{exhibitions.length}</span>}
-            </button>
+          {/* 탭과 보기 방식(목록·달력·지도)을 한 줄에 둔다 */}
+          <div className="view-header">
+            <div className="view-tabs" role="tablist" aria-label="전시 목록 보기">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'all'}
+                className={view === 'all' ? 'is-active' : ''}
+                onClick={() => showView('all')}
+              >
+                전체 전시
+                {!isLoading && <span>{exhibitions.length}</span>}
+              </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'favorites'}
-              className={view === 'favorites' ? 'is-active' : ''}
-              onClick={() => showView('favorites')}
-            >
-              찜한 전시
-              <span>{favorites.length}</span>
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'favorites'}
+                className={view === 'favorites' ? 'is-active' : ''}
+                onClick={() => showView('favorites')}
+              >
+                찜한 전시
+                <span>{favorites.length}</span>
+              </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isRecords}
-              className={isRecords ? 'is-active' : ''}
-              onClick={() => showView('records')}
-            >
-              관람 기록
-              <span>{records.length}</span>
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isRecords}
+                className={isRecords ? 'is-active' : ''}
+                onClick={() => showView('records')}
+              >
+                관람 기록
+                <span>{records.length}</span>
+              </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isPast}
-              className={isPast ? 'is-active' : ''}
-              onClick={() => showView('past')}
-            >
-              지난 전시
-              {pastStatus === 'done' && <span>{pastExhibitions.length}</span>}
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isPast}
+                className={isPast ? 'is-active' : ''}
+                onClick={() => showView('past')}
+              >
+                지난 전시
+                {pastStatus === 'done' && <span>{pastExhibitions.length}</span>}
+              </button>
+            </div>
+
+            {!isRecords && (
+              <span
+                className="display-toggle"
+                role="radiogroup"
+                aria-label="보기 방식"
+              >
+                {DISPLAY_OPTIONS.filter(
+                  (option) => !(isPast && option.key === 'calendar')
+                ).map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={currentDisplay === option.key}
+                    className={currentDisplay === option.key ? 'is-active' : ''}
+                    onClick={() => setDisplay(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </span>
+            )}
           </div>
 
           {isRecords && (
@@ -649,27 +675,6 @@ function App() {
                     필터 초기화
                   </button>
                 )}
-
-                <span
-                  className="display-toggle"
-                  role="radiogroup"
-                  aria-label="보기 방식"
-                >
-                  {DISPLAY_OPTIONS.filter(
-                    (option) => !(isPast && option.key === 'calendar')
-                  ).map((option) => (
-                    <button
-                      key={option.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={currentDisplay === option.key}
-                      className={currentDisplay === option.key ? 'is-active' : ''}
-                      onClick={() => setDisplay(option.key)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </span>
               </p>
             )}
 
