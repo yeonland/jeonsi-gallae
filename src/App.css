@@ -1482,3 +1482,35 @@
     font-size: 0.6875rem;
   }
 }
+
+/* 찜한 전시 - 지난 전시 */
+.past-favorites {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+
+.past-favorites h3 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1.125rem;
+}
+
+.past-favorites h3 span {
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.past-favorites > p {
+  margin: 6px 0 20px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.exhibition-grid.is-past .exhibition-card-poster img {
+  filter: grayscale(0.8);
+  opacity: 0.75;
+}

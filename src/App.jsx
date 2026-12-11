@@ -14,6 +14,7 @@ import {
   SORT_OPTIONS,
   QUICK_FILTERS,
   filterExhibitions,
+  getDaysLeft,
   getExhibitionDistance,
   getQuickFilterConditions,
   getRegions,
@@ -204,7 +205,22 @@ function App() {
     unsupported: '이 브라우저는 위치 정보를 지원하지 않아요',
   }[locationStatus]
 
-  const visibleExhibitions = filteredExhibitions.slice(0, visibleCount)
+  // 찜한 전시 탭에서는 끝난 전시를 아래 '지난 전시' 구역으로 따로 모은다
+  const isFavoritesView = view === 'favorites'
+  const isEnded = (exhibition) => getDaysLeft(exhibition.endDate) < 0
+
+  const listExhibitions = isFavoritesView
+    ? filteredExhibitions.filter((exhibition) => !isEnded(exhibition))
+    : filteredExhibitions
+
+  const endedFavorites =
+    isFavoritesView && display === 'list'
+      ? filteredExhibitions
+          .filter(isEnded)
+          .sort((a, b) => b.endDate.localeCompare(a.endDate))
+      : []
+
+  const visibleExhibitions = listExhibitions.slice(0, visibleCount)
 
   const isFiltered =
     JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)
@@ -213,6 +229,8 @@ function App() {
 
   if (view === 'favorites' && favorites.length === 0) {
     emptyMessage = '아직 찜한 전시가 없습니다. 마음에 드는 전시의 ♡를 눌러 보세요.'
+  } else if (endedFavorites.length > 0) {
+    emptyMessage = '지금 볼 수 있는 찜한 전시가 없어요. 끝난 전시는 아래 지난 전시에 있어요.'
   } else if (view === 'all' && exhibitions.length === 0) {
     emptyMessage = '지금 볼 수 있는 전시 정보가 없습니다.'
   }
@@ -502,7 +520,7 @@ function App() {
 
               {!isLoading &&
                 !error &&
-                filteredExhibitions.length === 0 && (
+                listExhibitions.length === 0 && (
                   <p className="exhibition-empty">{emptyMessage}</p>
                 )}
 
@@ -529,7 +547,7 @@ function App() {
             {!isLoading &&
               !error &&
               showGrid &&
-              visibleCount < filteredExhibitions.length && (
+              visibleCount < listExhibitions.length && (
                 <button
                   type="button"
                   className="load-more-button"
@@ -539,10 +557,36 @@ function App() {
                 >
                   더보기
                   <span>
-                    {visibleCount} / {filteredExhibitions.length}
+                    {visibleCount} / {listExhibitions.length}
                   </span>
                 </button>
               )}
+
+            {!isLoading && endedFavorites.length > 0 && (
+              <section className="past-favorites" aria-labelledby="past-favorites-title">
+                <h3 id="past-favorites-title">
+                  지난 전시
+                  <span>{endedFavorites.length}</span>
+                </h3>
+                <p>
+                  찜해 두었던 전시 중 끝난 전시예요. 다녀왔다면 ‘기록’을 눌러
+                  관람 기록으로 남겨 보세요.
+                </p>
+
+                <div className="exhibition-grid is-past">
+                  {endedFavorites.map((exhibition) => (
+                    <ExhibitionCard
+                      key={exhibition.id}
+                      exhibition={exhibition}
+                      isFavorite
+                      onToggleFavorite={toggleFavorite}
+                      record={recordMap.get(exhibition.id) || null}
+                      onRecord={setRecordTarget}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </>
           )}
         </section>
