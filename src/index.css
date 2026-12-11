@@ -1,3 +1,18 @@
+/* 제목 글꼴: 경기천년제목 (경기도). 로고·메인 문구에만 쓴다 */
+@font-face {
+  font-family: 'Gyeonggi Title';
+  src: url('./assets/fonts/GyeonggiTitle-Medium.woff') format('woff');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Gyeonggi Title';
+  src: url('./assets/fonts/GyeonggiTitle-Bold.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   font-size: 16px;
 
@@ -20,6 +35,11 @@
   --color-ended: #777777;
   --color-ended-bg: #f1f1f1;
 
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system,
+    BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    sans-serif;
+  --font-title: 'Gyeonggi Title', var(--font-sans);
+
   --content-width: 1080px;
   --page-gutter: 48px;
 }
@@ -35,13 +55,15 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  font-family: Pretendard, Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--color-text);
   background: var(--color-background);
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
