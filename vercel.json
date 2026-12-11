@@ -8,6 +8,9 @@
     },
     "api/warm-prices.js": {
       "maxDuration": 60
+    },
+    "api/museum.js": {
+      "maxDuration": 60
     }
   },
   "crons": [

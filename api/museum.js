@@ -14,7 +14,7 @@ export default async function handler(request, response) {
   const isDebug = request.query?.debug === '1'
 
   try {
-    const { totalCount, items, exhibitions, skipped } =
+    const { totalCount, items, exhibitions, skipped, attempts } =
       await fetchMuseumExhibitions(serviceKey)
 
     if (isDebug) {
@@ -25,6 +25,7 @@ export default async function handler(request, response) {
         fetched: items.length,
         kept: exhibitions.length,
         skipped,
+        attempts,
         // 기간 문구가 어떤 형식으로 오는지 확인용
         periodSamples: [
           ...new Set(items.map((item) => item.period).filter(Boolean)),
@@ -48,8 +49,11 @@ export default async function handler(request, response) {
     console.error(error)
 
     if (error instanceof MuseumApiError) {
+      // 실패 응답도 잠깐 캐시해, 응답 없는 API를 매번 기다리지 않게 한다
+      response.setHeader('Cache-Control', isDebug ? 'no-store' : 's-maxage=300')
+
       return response.status(502).json({
-        message: '박물관 API가 요청을 거절했습니다.',
+        message: '박물관 API 요청에 실패했습니다.',
         ...error.detail,
       })
     }
