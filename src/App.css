@@ -832,7 +832,7 @@
 }
 
 .map-popup {
-  font-family: Pretendard, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .map-popup-venue {

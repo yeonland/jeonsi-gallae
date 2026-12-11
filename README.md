@@ -67,6 +67,7 @@ flowchart LR
 | --- | --- |
 | Frontend | React 19, JavaScript, CSS |
 | Build | Vite |
+| Font | Pretendard 가변 글꼴 (npm으로 번들, 쓰인 글자 범위만 내려받는 dynamic subset) |
 | Map | Leaflet, React Leaflet, OpenStreetMap 타일 |
 | Data | 공공문화정보 API(한국문화정보원 한눈에보는문화정보조회서비스), XML |
 | Serverless | Vercel Functions |

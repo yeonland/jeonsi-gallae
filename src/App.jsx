@@ -141,38 +141,47 @@ function App() {
   const pastSearch = usePastSearch(filters.keyword, view === 'all')
 
   useEffect(() => {
-    async function loadExhibitions() {
-      // 두 출처를 함께 받되, 박물관 쪽이 실패해도 기존 전시는 그대로 보여준다
-      const [culture, museum] = await Promise.allSettled([
-        getCultureExhibitions(),
-        getMuseumExhibitions(),
-      ])
+    // 두 출처를 따로 받아, 먼저 온 쪽부터 보여준다.
+    // 박물관 쪽이 늦거나 실패해도 기존 전시 목록은 기다리지 않는다
+    const sources = { culture: null, museum: null }
+    const failed = { culture: false, museum: false }
 
-      try {
-        if (museum.status === 'rejected') console.error(museum.reason)
+    function show() {
+      setExhibitions(
+        mergeExhibitions(sources.culture || [], sources.museum || [])
+      )
+      setIsLoading(false)
+    }
 
-        if (culture.status === 'rejected' && museum.status === 'rejected') {
-          throw culture.reason
-        }
+    function fail(name, error) {
+      console.error(error)
+      failed[name] = true
 
-        setExhibitions(
-          mergeExhibitions(
-            culture.status === 'fulfilled' ? culture.value : [],
-            museum.status === 'fulfilled' ? museum.value : []
-          )
-        )
-      } catch (error) {
-        console.error(error)
-
-        setError(
-          '전시 정보를 불러오지 못했습니다.'
-        )
-      } finally {
+      // 박물관만 실패하면 조용히 넘어가고, 둘 다 실패해야 오류를 보여준다
+      if (failed.culture && failed.museum) {
+        setError('전시 정보를 불러오지 못했습니다.')
         setIsLoading(false)
+      } else if (name === 'culture' && sources.museum) {
+        // 기존 목록만 실패했고 박물관 전시는 이미 왔다면 그것만이라도 보여준다
+        show()
       }
     }
 
-    loadExhibitions()
+    getCultureExhibitions()
+      .then((list) => {
+        sources.culture = list
+        show()
+      })
+      .catch((error) => fail('culture', error))
+
+    getMuseumExhibitions()
+      .then((list) => {
+        sources.museum = list
+
+        // 기존 목록이 아직이면 그쪽이 올 때 함께 보여준다 (실패했다면 박물관만)
+        if (sources.culture || failed.culture) show()
+      })
+      .catch((error) => fail('museum', error))
   }, [])
 
   // 주소에 view=past가 있으면 첫 화면에서 바로 지난 전시를 불러온다
