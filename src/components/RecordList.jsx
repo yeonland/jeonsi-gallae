@@ -131,12 +131,22 @@ function RecordBackup({ records, onImport }) {
   )
 }
 
-function RecordList({ records, onEdit, onImport }) {
+function RecordList({ records, onEdit, onImport, onAddManual }) {
+  const addButton = (
+    <div className="record-list-header">
+      <button type="button" className="record-add" onClick={() => onAddManual()}>
+        + 목록에 없는 전시 기록하기
+      </button>
+    </div>
+  )
+
   if (records.length === 0) {
     return (
       <>
+        {addButton}
         <p className="exhibition-empty">
-          아직 관람 기록이 없습니다. 다녀온 전시 카드의 ‘기록’을 눌러 남겨 보세요.
+          아직 관람 기록이 없습니다. 다녀온 전시 카드의 ‘기록’을 눌러 남기거나,
+          목록에 없는 전시는 직접 기록해 보세요.
         </p>
         <RecordBackup records={records} onImport={onImport} />
       </>
@@ -151,6 +161,7 @@ function RecordList({ records, onEdit, onImport }) {
 
   return (
     <>
+      {addButton}
       <RecordSummary records={records} />
       <RecordBackup records={records} onImport={onImport} />
 
