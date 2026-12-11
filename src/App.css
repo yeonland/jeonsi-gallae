@@ -29,20 +29,40 @@
 
 .nav {
   display: flex;
-  gap: 24px;
+  gap: 4px;
 }
 
+/* 아이콘 메뉴: 누르기 쉽게 40px 칸, 개수는 오른쪽 위 작은 뱃지 */
 .nav a {
+  position: relative;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.9375rem;
-  white-space: nowrap;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-text);
 }
 
 .nav a:hover,
 .nav a:focus-visible {
+  background: rgb(0 0 0 / 5%);
   color: var(--color-primary);
+}
+
+.nav a.is-active {
+  color: var(--color-primary);
+}
+
+.nav a .nav-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--color-background);
+  font-size: 0.6875rem;
 }
 
 .nav-count {
@@ -643,13 +663,6 @@
     font-size: 1.125rem;
   }
 
-  .nav {
-    gap: 16px;
-  }
-
-  .nav a {
-    font-size: 0.875rem;
-  }
 
   .hero {
     padding: 20px 0 16px;
@@ -847,9 +860,6 @@
 }
 
 @media (max-width: 360px) {
-  .nav {
-    gap: 12px;
-  }
 
   .exhibition-card {
     grid-template-columns: 72px minmax(0, 1fr);
