@@ -67,6 +67,7 @@ flowchart LR
 | --- | --- |
 | Frontend | React 19, JavaScript, CSS |
 | Build | Vite |
+| Font | 본문 Pretendard 가변 글꼴(npm 번들, 쓰인 글자 범위만 내려받음), 로고·메인 문구 경기천년제목(경기도, Medium·Bold) |
 | Map | Leaflet, React Leaflet, OpenStreetMap 타일 |
 | Data | 공공문화정보 API(한국문화정보원 한눈에보는문화정보조회서비스), XML |
 | Serverless | Vercel Functions |

@@ -22,9 +22,10 @@
 
 .logo {
   flex-shrink: 0;
+  font-family: var(--font-title);
   font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .nav {
@@ -88,15 +89,18 @@
 .hero-eyebrow {
   margin: 0 0 8px;
   color: var(--color-primary);
+  font-family: var(--font-title);
   font-size: 0.875rem;
   font-weight: 700;
 }
 
 .hero h1 {
   margin: 0;
+  font-family: var(--font-title);
   font-size: 1.875rem;
+  font-weight: 500;
   line-height: 1.25;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.02em;
   word-break: keep-all;
 }
 
@@ -948,7 +952,7 @@
 }
 
 .map-popup {
-  font-family: Pretendard, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .map-popup-venue {
