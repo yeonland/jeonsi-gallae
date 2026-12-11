@@ -7,7 +7,7 @@ const MUSEUM_API_URLS = [
   'http://api.kcisa.kr/openapi/service/CNV/API_CNV_042/request',
 ]
 
-const PAGE_SIZE = 200
+const PAGE_SIZE = 500
 const MAX_PAGES = 10
 // 한 번 요청을 기다리는 최대 시간, 전체 페이지를 받는 최대 시간
 const REQUEST_TIMEOUT_MS = 12000
@@ -45,6 +45,7 @@ function decodeEntities(text) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
     .replace(/&amp;/g, '&')
     .trim()
 }
@@ -143,6 +144,17 @@ function toHttps(url) {
   return (url || '').trim().replace(/^http:\/\//, 'https://')
 }
 
+// 이미지·링크는 http(s) 주소일 때만 쓴다 ("1" 같은 값이 섞여 온다)
+function toUrl(value) {
+  const url = toHttps(value)
+  return /^https:\/\//.test(url) ? url : ''
+}
+
+// 제목에 &lt;처럼 두 번 인코딩된 문자가 섞여 와서 한 번 더 풀어 준다
+function cleanText(value) {
+  return decodeEntities(decodeEntities(String(value || '')))
+}
+
 // 박물관 API 항목을 기존 전시 데이터와 같은 모양으로 바꾼다
 export function toExhibition(item, today) {
   const museum = findMuseum(item)
@@ -157,14 +169,14 @@ export function toExhibition(item, today) {
   return {
     exhibition: {
       id: `museum-${item.publisher || museum.name}-${item.localId || item.title}`,
-      title: item.title || '',
+      title: cleanText(item.title),
       institution: museum.name,
       region: museum.region,
       sigungu: museum.sigungu,
       category: '전시',
       startDate: period.startDate,
       endDate: period.endDate,
-      thumbnail: toHttps(item.imageObject),
+      thumbnail: toUrl(item.imageObject),
       gpsX: String(museum.lng),
       gpsY: String(museum.lat),
       // charge(유료/무료)를 관람료 문구로 쓴다. 비어 있으면 '관람료 문의'
