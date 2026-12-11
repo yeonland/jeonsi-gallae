@@ -41,6 +41,20 @@ export function buildListUrl(serviceKey, pageNo = 1, range = getListRange()) {
   )
 }
 
+// 검색용: 기간·검색어를 직접 받아 한 페이지만 요청한다
+export function buildSearchUrl(serviceKey, { from, to, keyword, pageNo, rows }) {
+  return (
+    `${BASE_URL}/period2` +
+    `?serviceKey=${serviceKey}` +
+    `&PageNo=${pageNo}` +
+    `&numOfrows=${rows}` +
+    `&from=${from}` +
+    `&to=${to}` +
+    '&serviceTp=A' +
+    (keyword ? `&keyword=${encodeURIComponent(keyword)}` : '')
+  )
+}
+
 export function buildDetailUrl(serviceKey, seq) {
   return `${BASE_URL}/detail2?serviceKey=${serviceKey}&seq=${seq}`
 }
