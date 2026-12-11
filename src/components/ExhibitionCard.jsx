@@ -9,6 +9,48 @@ function formatDistance(km) {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)}km`
 }
 
+// 포스터가 없을 때 쓰는 배경색. 같은 기관은 늘 같은 색이 나오게 이름으로 고른다
+const POSTER_COLORS = [
+  ['#2f4a3a', '#46664f'],
+  ['#24364f', '#3a5373'],
+  ['#7a3b2a', '#97523d'],
+  ['#7d6129', '#9c7d3f'],
+  ['#4b3550', '#664c6c'],
+  ['#3d4a52', '#596871'],
+  ['#1f4d4d', '#336b6b'],
+  ['#4a3f35', '#66584b'],
+]
+
+function getPosterColors(name = '') {
+  let hash = 0
+
+  for (const char of name) hash = (hash * 31 + char.codePointAt(0)) % 9973
+
+  return POSTER_COLORS[hash % POSTER_COLORS.length]
+}
+
+function formatPosterDate(date = '') {
+  return date.replaceAll('-', '.')
+}
+
+function PosterPlaceholder({ exhibition }) {
+  const [background, accent] = getPosterColors(exhibition.institution)
+
+  return (
+    <span
+      className="poster-placeholder"
+      style={{ '--poster-bg': background, '--poster-accent': accent }}
+    >
+      <span className="poster-placeholder-place">{exhibition.institution}</span>
+      <strong>{exhibition.title}</strong>
+      <span className="poster-placeholder-date">
+        {formatPosterDate(exhibition.startDate)} –{' '}
+        {formatPosterDate(exhibition.endDate)}
+      </span>
+    </span>
+  )
+}
+
 function ExhibitionCard({
   exhibition,
   isFavorite,
@@ -49,7 +91,7 @@ function ExhibitionCard({
             onError={() => setIsPosterBroken(true)}
           />
         ) : (
-          <strong>{exhibition.title}</strong>
+          <PosterPlaceholder exhibition={exhibition} />
         )}
       </a>
 
