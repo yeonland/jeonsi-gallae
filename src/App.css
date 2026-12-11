@@ -831,6 +831,25 @@
   background: var(--color-primary);
 }
 
+/* 여러 장소를 묶은 마커 */
+.map-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgb(255 255 255 / 85%);
+  border-radius: 50%;
+  background: var(--color-text);
+  box-shadow: 0 0 0 6px rgb(30 30 30 / 18%), 0 2px 6px rgb(0 0 0 / 25%);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.map-cluster.is-favorite {
+  background: var(--color-primary);
+}
+
 .map-popup {
   font-family: Pretendard, Arial, sans-serif;
 }
