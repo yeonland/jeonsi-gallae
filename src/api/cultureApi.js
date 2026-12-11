@@ -80,8 +80,9 @@ export async function getMuseumExhibitions() {
   return Array.isArray(data.exhibitions) ? data.exhibitions : []
 }
 
-export async function getCultureExhibitions() {
-  const url = '/api/culture'
+// period: 'past'면 최근에 끝난 전시, 비우면 진행 중·예정 전시
+export async function getCultureExhibitions(period) {
+  const url = period === 'past' ? '/api/culture?period=past' : '/api/culture'
   const response = await fetch(url)
 
   if (!response.ok) {

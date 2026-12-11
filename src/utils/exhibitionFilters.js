@@ -230,6 +230,8 @@ function getSorter(sort, { favorites, location }) {
     closing: (a, b) => a.endDate.localeCompare(b.endDate),
     recent: (a, b) => b.startDate.localeCompare(a.startDate),
     title: (a, b) => a.title.localeCompare(b.title, 'ko'),
+    // 지난 전시 탭 전용: 최근에 끝난 전시부터
+    ended: (a, b) => b.endDate.localeCompare(a.endDate),
   }
 
   return sorters[sort] || sorters.closing
