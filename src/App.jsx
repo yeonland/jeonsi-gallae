@@ -153,6 +153,24 @@ function App() {
     setVisibleCount(PAGE_SIZE)
   }
 
+  // 목록에 없는 전시를 관람 기록으로 직접 남긴다 (제목은 검색어로 미리 채울 수 있다)
+  function openManualRecord(title = '') {
+    setRecordTarget({
+      id: `manual-${Date.now()}`,
+      isManual: true,
+      title,
+      institution: '',
+      region: '',
+      sigungu: '',
+      category: '전시',
+      startDate: '',
+      endDate: '',
+      thumbnail: '',
+      gpsX: '',
+      gpsY: '',
+    })
+  }
+
   // 지난 전시는 탭을 처음 열 때만 불러온다
   async function loadPastExhibitions() {
     setPastStatus('loading')
@@ -410,6 +428,7 @@ function App() {
             <RecordList
               records={records}
               onEdit={(exhibition) => setRecordTarget(exhibition)}
+              onAddManual={openManualRecord}
             />
           )}
 
@@ -669,6 +688,7 @@ function App() {
                 onToggleFavorite={toggleFavorite}
                 recordMap={recordMap}
                 onRecord={setRecordTarget}
+                onAddManual={openManualRecord}
               />
             )}
 

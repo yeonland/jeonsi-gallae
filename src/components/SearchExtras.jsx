@@ -25,6 +25,7 @@ function SearchExtras({
   onToggleFavorite,
   recordMap,
   onRecord,
+  onAddManual,
 }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [shownKeyword, setShownKeyword] = useState(keyword)
@@ -119,6 +120,32 @@ function SearchExtras({
           >
             {status === 'loading' ? '찾는 중…' : '지난 전시 더보기'}
           </button>
+        )}
+
+        {(status === 'done' || status === 'error') && (
+          <div className="search-more-help">
+            <p>
+              <strong>찾는 전시가 없나요?</strong> 공공 데이터에는 2014년 이전
+              전시가 거의 없고, 제목으로만 찾을 수 있어요.{' '}
+              <a
+                href={
+                  'https://search.naver.com/search.naver?query=' +
+                  encodeURIComponent(`${keyword.trim()} 전시`)
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                네이버에서 ‘{keyword.trim()} 전시’ 찾아보기
+              </a>
+            </p>
+            <button
+              type="button"
+              className="record-add"
+              onClick={() => onAddManual(keyword.trim())}
+            >
+              다녀온 전시 직접 기록하기
+            </button>
+          </div>
         )}
       </section>
     </>

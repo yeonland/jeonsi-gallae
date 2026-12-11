@@ -56,12 +56,24 @@ function RecordSummary({ records }) {
   )
 }
 
-function RecordList({ records, onEdit }) {
+function RecordList({ records, onEdit, onAddManual }) {
+  const addButton = (
+    <div className="record-list-header">
+      <button type="button" className="record-add" onClick={() => onAddManual()}>
+        + 목록에 없는 전시 기록하기
+      </button>
+    </div>
+  )
+
   if (records.length === 0) {
     return (
-      <p className="exhibition-empty">
-        아직 관람 기록이 없습니다. 다녀온 전시 카드의 ‘기록’을 눌러 남겨 보세요.
-      </p>
+      <>
+        {addButton}
+        <p className="exhibition-empty">
+          아직 관람 기록이 없습니다. 다녀온 전시 카드의 ‘기록’을 눌러 남기거나,
+          목록에 없는 전시는 직접 기록해 보세요.
+        </p>
+      </>
     )
   }
 
@@ -73,6 +85,7 @@ function RecordList({ records, onEdit }) {
 
   return (
     <>
+      {addButton}
       <RecordSummary records={records} />
 
       <ol className="record-list">

@@ -942,6 +942,8 @@
 .record-dialog form {
   padding: 24px;
   display: grid;
+  /* 날짜 입력칸의 기본 너비 때문에 대화상자 밖으로 넘치지 않게 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -967,9 +969,11 @@
 }
 
 .record-field {
+  min-width: 0;
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   border: 0;
 }
@@ -983,6 +987,7 @@
 }
 
 .record-field input,
+.record-field select,
 .record-field textarea {
   width: 100%;
   padding: 10px 12px;
@@ -996,6 +1001,7 @@
 }
 
 .record-field input:focus-visible,
+.record-field select:focus-visible,
 .record-field textarea:focus-visible {
   border-color: var(--color-primary);
   outline: none;
@@ -1540,4 +1546,85 @@
 
 .result-jump:hover {
   text-decoration: underline;
+}
+
+/* 목록에 없는 전시 직접 기록 */
+.record-required {
+  margin-left: 4px;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-style: normal;
+}
+
+.record-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 12px;
+}
+
+.record-period {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-period input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.record-add {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--color-text);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.record-add:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.record-list-header {
+  margin: 20px 0 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 지난 전시 검색 결과 아래 안내 */
+.search-more-help {
+  margin-top: 24px;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  border: 1px dashed var(--color-line);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.search-more-help p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.search-more-help strong {
+  color: var(--color-text);
+}
+
+.search-more-help a {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.search-more-help a:hover {
+  color: var(--color-primary);
 }
