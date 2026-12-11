@@ -44,5 +44,40 @@ export function useRecords() {
     )
   }
 
-  return { records, recordMap, saveRecord, removeRecord }
+  // 백업 파일의 기록을 합친다. 같은 전시는 더 최근에 고친 기록을 남긴다
+  function importRecords(imported) {
+    const valid = imported.filter(
+      (record) =>
+        record?.exhibition?.id &&
+        record.exhibition.title &&
+        /^\d{4}-\d{2}-\d{2}$/.test(record.visitDate)
+    )
+
+    setRecords((current) => {
+      const merged = new Map(
+        current.map((record) => [record.exhibition.id, record])
+      )
+
+      valid.forEach((record) => {
+        const existing = merged.get(record.exhibition.id)
+        const normalized = {
+          exhibition: record.exhibition,
+          visitDate: record.visitDate,
+          rating: Math.min(5, Math.max(0, Number(record.rating) || 0)),
+          memo: String(record.memo || '').slice(0, 300),
+          updatedAt: record.updatedAt || new Date().toISOString(),
+        }
+
+        if (!existing || existing.updatedAt < normalized.updatedAt) {
+          merged.set(record.exhibition.id, normalized)
+        }
+      })
+
+      return [...merged.values()]
+    })
+
+    return valid.length
+  }
+
+  return { records, recordMap, saveRecord, removeRecord, importRecords }
 }

@@ -1,8 +1,19 @@
 {
-  "regions": ["icn1"],
+  "regions": [
+    "icn1"
+  ],
   "functions": {
     "api/culture-prices.js": {
       "maxDuration": 60
+    },
+    "api/warm-prices.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/warm-prices",
+      "schedule": "0 20 * * *"
+    }
+  ]
 }

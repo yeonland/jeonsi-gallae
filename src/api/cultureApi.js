@@ -27,26 +27,44 @@ function formatDate(dateString) {
 }
 
 // 관람료는 페이지별로 나눠 받으며, 한 페이지가 올 때마다 onPage로 알려준다.
-// 상세 API 요청 제한 때문에 페이지는 하나씩 순서대로 요청한다.
-export async function getExhibitionPrices(onPage, signal) {
-  let page = 0
-  let totalPages = 1
+// 상세 API 요청 제한이 있어, 첫 페이지로 전체 페이지 수를 알아낸 뒤
+// 나머지는 PRICE_CONCURRENCY개씩만 동시에 요청한다.
+const PRICE_CONCURRENCY = 2
 
-  while (page < totalPages) {
-    const response = await fetch(`/api/culture-prices?page=${page}`, {
-      signal,
-    })
+async function fetchPricePage(page, signal) {
+  const response = await fetch(`/api/culture-prices?page=${page}`, { signal })
 
-    if (!response.ok) {
-      throw new Error('관람료 정보를 불러오지 못했습니다.')
-    }
-
-    const data = await response.json()
-
-    totalPages = data.totalPages
-    onPage(data.prices, { page: page + 1, totalPages })
-    page += 1
+  if (!response.ok) {
+    throw new Error('관람료 정보를 불러오지 못했습니다.')
   }
+
+  return response.json()
+}
+
+export async function getExhibitionPrices(onPage, signal) {
+  const first = await fetchPricePage(0, signal)
+  const { totalPages } = first
+  let done = 1
+
+  onPage(first.prices, { page: done, totalPages })
+
+  let nextPage = 1
+
+  async function worker() {
+    while (nextPage < totalPages) {
+      const page = nextPage
+      nextPage += 1
+
+      const data = await fetchPricePage(page, signal)
+
+      done += 1
+      onPage(data.prices, { page: done, totalPages })
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: PRICE_CONCURRENCY }, () => worker())
+  )
 }
 
 export async function getCultureExhibitions() {
