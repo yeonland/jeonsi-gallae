@@ -5,6 +5,21 @@ const MAX_ROWS = 100
 
 // 지난 전시 검색: 기간(from~to)과 검색어로 목록 API를 한 페이지만 조회한다
 // 예) /api/culture-search?keyword=사진&from=20240101&to=20241231
+// 공공 API는 시작일이 오래된 순으로만 주므로, order=newest면
+// 전체 건수를 먼저 확인한 뒤 뒤쪽 페이지부터 거꾸로 돌려준다
+// (page=1이 가장 최근 전시가 있는 마지막 페이지)
+async function fetchSearchPage(serviceKey, query) {
+  const apiResponse = await fetch(buildSearchUrl(serviceKey, query))
+  const xmlText = await apiResponse.text()
+  const reasonCode = pickTag(xmlText, 'returnReasonCode')
+
+  if (!apiResponse.ok || (reasonCode && reasonCode !== '00')) {
+    throw new CultureApiError(apiResponse.status, xmlText)
+  }
+
+  return xmlText
+}
+
 export default async function handler(request, response) {
   const serviceKey = process.env.CULTURE_API_KEY
   const { from = '', to = '', keyword = '' } = request.query
@@ -27,22 +42,38 @@ export default async function handler(request, response) {
     })
   }
 
-  try {
-    const apiResponse = await fetch(
-      buildSearchUrl(serviceKey, {
-        from,
-        to,
-        keyword: trimmedKeyword,
-        pageNo,
-        rows,
-      })
-    )
-    const xmlText = await apiResponse.text()
-    const reasonCode = pickTag(xmlText, 'returnReasonCode')
+  const query = { from, to, keyword: trimmedKeyword, rows }
 
-    if (!apiResponse.ok || (reasonCode && reasonCode !== '00')) {
-      throw new CultureApiError(apiResponse.status, xmlText)
+  try {
+    let apiPageNo = pageNo
+
+    if (request.query.order === 'newest') {
+      const countXml = await fetchSearchPage(serviceKey, {
+        ...query,
+        rows: 1,
+        pageNo: 1,
+      })
+      const totalCount =
+        Number.parseInt(pickTag(countXml, 'totalCount'), 10) || 0
+      const lastPage = Math.max(1, Math.ceil(totalCount / rows))
+
+      apiPageNo = lastPage - pageNo + 1
+
+      // 범위를 넘으면 빈 결과로 돌려준다
+      if (apiPageNo < 1) {
+        response.setHeader('Content-Type', 'application/xml; charset=utf-8')
+        return response
+          .status(200)
+          .send(
+            `<response><body><totalCount>${totalCount}</totalCount><items/></body></response>`
+          )
+      }
     }
+
+    const xmlText = await fetchSearchPage(serviceKey, {
+      ...query,
+      pageNo: apiPageNo,
+    })
 
     response.setHeader('Content-Type', 'application/xml; charset=utf-8')
 
