@@ -1,3 +1,5 @@
+import { getSearchWords, isFree, matchesWords } from './searchWords'
+
 const DAY = 24 * 60 * 60 * 1000
 
 function toDate(dateString) {
@@ -45,14 +47,6 @@ export function isOpenOnDate(exhibition, dateString) {
     exhibition.startDate <= dateString &&
     exhibition.endDate >= dateString
   )
-}
-
-// '무료', '무료 (사전예약)'처럼 무료로 시작하는 경우만 무료로 본다
-// ('성인 3,000원 … 한시적 무료' 같은 안내 문구는 제외)
-export function isFree(exhibition) {
-  const price = exhibition.price?.trim() || ''
-
-  return /^무료/.test(price) || /^0원/.test(price)
 }
 
 export function getPriceLabel(exhibition) {
@@ -191,17 +185,6 @@ export function getExhibitionDistance(exhibition, location) {
   return getDistanceKm(location, { lat, lng })
 }
 
-function matchesKeyword(exhibition, keyword) {
-  if (!keyword) return true
-
-  return [
-    exhibition.title,
-    exhibition.institution,
-    exhibition.region,
-    exhibition.sigungu,
-  ].some((value) => value.toLowerCase().includes(keyword))
-}
-
 function getSorter(sort, { favorites, location }) {
   if (sort === 'recommended') {
     const profile = buildTasteProfile(favorites)
@@ -252,13 +235,13 @@ export function filterExhibitions(
     location,
   }
 ) {
-  const normalizedKeyword = keyword.trim().toLowerCase()
+  const words = getSearchWords(keyword)
 
   return exhibitions
     .filter(
       (exhibition) =>
         matchesStatus(exhibition, status) &&
-        matchesKeyword(exhibition, normalizedKeyword) &&
+        matchesWords(exhibition, words) &&
         (region === 'all' || exhibition.region === region) &&
         (!weekendOnly || isOpenOnWeekend(exhibition)) &&
         (!freeOnly || isFree(exhibition)) &&

@@ -1,34 +1,46 @@
 import { useEffect, useState } from 'react'
 import { searchPastExhibitions } from '../api/cultureApi'
 import { getTodayString } from '../utils/exhibitionFilters'
+import {
+  getPastSearch,
+  getSearchWords,
+  matchesWords,
+} from '../utils/searchWords'
 
 // 입력이 멈춘 뒤에만 검색해 공공 API 호출을 줄인다
 const DEBOUNCE_MS = 400
 const MAX_AUTO_PAGES = 5
 
-const EMPTY = { keyword: '', exhibitions: [], page: 0, hasMore: false, status: 'idle' }
+const EMPTY = { exhibitions: [], page: 0, hasMore: false, status: 'idle' }
 
-// 검색 결과에서 끝난 전시만 남기고, 한 페이지 안에서는 최근에 끝난 순으로
-function pickEnded(exhibitions) {
+// 검색 결과에서 끝난 전시(지역을 적었다면 그 지역 전시)만 남기고, 한 페이지 안에서는 최근에 끝난 순으로
+function pickEnded(exhibitions, region) {
   const today = getTodayString()
+  const regionWords = getSearchWords(region)
 
   return exhibitions
-    .filter((exhibition) => exhibition.endDate && exhibition.endDate < today)
+    .filter(
+      (exhibition) =>
+        exhibition.endDate &&
+        exhibition.endDate < today &&
+        matchesWords(exhibition, regionWords)
+    )
     .sort((a, b) => b.endDate.localeCompare(a.endDate))
 }
 
 // 검색어로 2014년 이후 지난 전시를 찾는다 (제목 검색)
 export function usePastSearch(keyword, enabled) {
-  const query = enabled ? keyword.trim() : ''
+  const { query, region } = getPastSearch(enabled ? keyword : '')
+  const searchKey = `${query}|${region}`
   const [result, setResult] = useState(EMPTY)
   const [requestedPage, setRequestedPage] = useState(1)
-  const [shownQuery, setShownQuery] = useState(query)
+  const [shownKey, setShownKey] = useState(searchKey)
 
   // 검색어가 바뀌면 첫 페이지부터 다시
-  if (query !== shownQuery) {
-    setShownQuery(query)
+  if (searchKey !== shownKey) {
+    setShownKey(searchKey)
     setRequestedPage(1)
-    setResult(query ? { ...EMPTY, keyword: query, status: 'loading' } : EMPTY)
+    setResult(query ? { ...EMPTY, status: 'loading' } : EMPTY)
   }
 
   useEffect(() => {
@@ -44,7 +56,7 @@ export function usePastSearch(keyword, enabled) {
             controller.signal
           )
 
-          const ended = pickEnded(exhibitions)
+          const ended = pickEnded(exhibitions, region)
 
           // 가장 최근 페이지는 아직 진행 중인 전시·공연뿐일 수 있어
           // 끝난 전시가 하나도 없으면 다음 페이지를 이어서 받는다
@@ -58,7 +70,6 @@ export function usePastSearch(keyword, enabled) {
             const seenIds = new Set(base.map((item) => item.id))
 
             return {
-              keyword: query,
               exhibitions: [
                 ...base,
                 ...ended.filter((item) => !seenIds.has(item.id)),
@@ -82,7 +93,7 @@ export function usePastSearch(keyword, enabled) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [query, requestedPage])
+  }, [query, region, requestedPage])
 
   function loadMore() {
     if (result.status !== 'done' || !result.hasMore) return
@@ -91,5 +102,5 @@ export function usePastSearch(keyword, enabled) {
     setRequestedPage(result.page + 1)
   }
 
-  return { ...result, loadMore }
+  return { ...result, query, region, loadMore }
 }
