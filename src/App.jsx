@@ -139,6 +139,8 @@ function App() {
   const { favorites, favoriteIds, toggleFavorite } = useFavorites()
   const { records, recordMap, saveRecord, removeRecord, importRecords } =
     useRecords()
+  // 좁은 화면에서만 쓰는 상태: 관람일·지역·정렬을 '필터' 버튼으로 접어 둔다
+  const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [recordTarget, setRecordTarget] = useState(null)
   const shownScreen = useRef({ view, display })
   const isRecordOpen = useRef(false)
@@ -415,6 +417,13 @@ function App() {
 
   const filteredExhibitions = filterExhibitions(baseList, filterOptions)
 
+  // 접어 둔 필터에 적용된 조건 수 (지난 전시 탭은 지역만 쓴다)
+  const detailFilterCount = [
+    filters.region !== INITIAL_FILTERS.region,
+    !isPast && filters.visitDate !== INITIAL_FILTERS.visitDate,
+    !isPast && filters.sort !== INITIAL_FILTERS.sort,
+  ].filter(Boolean).length
+
   // 무료 필터에서 관람료를 받지 못해 빠진 전시 수
   const unknownPriceCount =
     filters.quick === 'free' && !isPast && !isPriceLoading
@@ -616,6 +625,24 @@ function App() {
             </div>
 
             {!isRecords && (
+              <button
+                type="button"
+                className={`filter-toggle${isFilterOpen ? ' is-open' : ''}`}
+                aria-expanded={isFilterOpen}
+                aria-controls="filter-selects"
+                onClick={() => setIsFilterOpen(!isFilterOpen)}
+              >
+                필터
+                {detailFilterCount > 0 && (
+                  <span className="nav-count">
+                    {detailFilterCount}
+                    <span className="sr-only">개 적용됨</span>
+                  </span>
+                )}
+              </button>
+            )}
+
+            {!isRecords && (
               <span
                 className="display-toggle"
                 role="radiogroup"
@@ -687,7 +714,10 @@ function App() {
               </div>
               )}
 
-              <div className="filter-selects">
+              <div
+                id="filter-selects"
+                className={`filter-selects${isFilterOpen ? ' is-open' : ''}`}
+              >
                 {!isPast && (
                 <div className="date-field">
                   <label htmlFor="visit-date">관람일</label>

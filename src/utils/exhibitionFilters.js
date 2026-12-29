@@ -73,14 +73,15 @@ export function isOpenOnWeekend(exhibition) {
   )
 }
 
+// 휴대폰에서는 옆으로 넘겨 보므로 자주 쓰는 칩을 앞에 둔다.
 // 칩은 하나만 고를 수 있으며, 고른 칩을 필터 조건으로 바꿔 쓴다
 export const QUICK_FILTERS = [
   { key: 'all', label: '전체' },
+  { key: 'free', label: '무료' },
+  { key: 'weekend', label: '이번 주말 관람 가능' },
   { key: 'ongoing', label: '전시 중' },
   { key: 'closing', label: '곧 종료' },
   { key: 'upcoming', label: '전시 예정' },
-  { key: 'weekend', label: '이번 주말 관람 가능' },
-  { key: 'free', label: '무료' },
 ]
 
 export function getQuickFilterConditions(quick) {
