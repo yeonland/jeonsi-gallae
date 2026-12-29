@@ -372,6 +372,22 @@
   word-break: keep-all;
 }
 
+.exhibition-empty p {
+  margin: 0;
+}
+
+.retry-button {
+  height: 44px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border: 1px solid var(--color-text);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* 전시 카드 */
 
 .exhibition-card {
