@@ -16,7 +16,7 @@ function getDefaultVisitDate(exhibition) {
     : today
 }
 
-function RecordDialog({ exhibition, record, onSave, onRemove, onClose }) {
+function RecordDialog({ exhibition, record, onSave, onRemove, onClose, onEdit }) {
   const dialogRef = useRef(null)
   const [visitDate, setVisitDate] = useState(
     record?.visitDate || getDefaultVisitDate(exhibition)
@@ -87,7 +87,7 @@ function RecordDialog({ exhibition, record, onSave, onRemove, onClose }) {
         if (event.target === dialogRef.current) onClose()
       }}
     >
-      <form method="dialog" onSubmit={handleSubmit}>
+      <form method="dialog" onSubmit={handleSubmit} onChange={onEdit}>
         <p className="record-dialog-eyebrow">
           {record
             ? '관람 기록 수정'
@@ -195,7 +195,10 @@ function RecordDialog({ exhibition, record, onSave, onRemove, onClose }) {
                 aria-label={`${value}점`}
                 aria-pressed={value === rating}
                 // 같은 별을 다시 누르면 별점을 지운다
-                onClick={() => setRating(value === rating ? 0 : value)}
+                onClick={() => {
+                  setRating(value === rating ? 0 : value)
+                  onEdit()
+                }}
               >
                 ★
               </button>

@@ -7,7 +7,7 @@ import {
 
 // 목록 API에는 관람료가 없어서, 전시마다 상세 API를 호출해 관람료를 모은다.
 // 상세 API는 초당 요청 제한이 있어 한 건씩 천천히 요청해야 하므로
-// 전시를 PAGE_SIZE개씩 나눠 요청받고, 페이지별 결과를 12시간 동안 캐시한다.
+// 전시를 PAGE_SIZE개씩 나눠 요청받고, 페이지별 결과를 20시간 동안 캐시한다.
 
 const PAGE_SIZE = 30
 const REQUEST_GAP_MS = 250
@@ -60,12 +60,15 @@ export default async function handler(request, response) {
       await new Promise((resolve) => setTimeout(resolve, REQUEST_GAP_MS))
     }
 
-    // 일부만 모았으면 짧게 캐시해 다음 요청에서 다시 채운다
+    // 일부만 모았으면 짧게 캐시해 다음 요청에서 다시 채운다.
+    // stale-while-revalidate는 쓰지 않는다: 만료된 페이지들이 한꺼번에 갱신되면서
+    // 초당 요청 제한에 걸리고, 다 모은 결과를 일부만 모은 결과로 덮어쓰게 된다.
+    // 20시간이면 매일 새벽 warm-prices가 돌 때는 만료돼 있어 새로 받는다
     response.setHeader(
       'Cache-Control',
       isComplete
-        ? 's-maxage=43200, stale-while-revalidate=172800'
-        : 's-maxage=300, stale-while-revalidate=3600'
+        ? 's-maxage=72000'
+        : 's-maxage=300'
     )
 
     return response.status(200).json({

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import ExhibitionCard from './components/ExhibitionCard'
 import {
@@ -92,7 +92,9 @@ function readUrlState() {
   }
 }
 
-function writeUrlState({ filters, view, display }) {
+// 탭·보기 방식을 옮기면(isMove) 방문 기록을 남겨 뒤로가기로 돌아올 수 있게 하고,
+// 검색어·필터는 바뀔 때마다 쌓이지 않도록 지금 주소만 고친다
+function writeUrlState({ filters, view, display }, isMove) {
   const params = new URLSearchParams()
 
   Object.entries(URL_KEYS).forEach(([name, key]) => {
@@ -108,7 +110,8 @@ function writeUrlState({ filters, view, display }) {
   const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
 
   if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-    window.history.replaceState(null, '', nextUrl)
+    if (isMove) window.history.pushState(null, '', nextUrl)
+    else window.history.replaceState(window.history.state, '', nextUrl)
   }
 }
 
@@ -137,20 +140,33 @@ function App() {
   const { records, recordMap, saveRecord, removeRecord, importRecords } =
     useRecords()
   const [recordTarget, setRecordTarget] = useState(null)
+  const shownScreen = useRef({ view, display })
+  const isRecordOpen = useRef(false)
+  const isRecordEdited = useRef(false)
   const [pastExhibitions, setPastExhibitions] = useState([])
   const [pastStatus, setPastStatus] = useState('idle')
   // 전체 전시 탭에서 검색하면 지난 전시도 함께 찾는다
   const pastSearch = usePastSearch(filters.keyword, view === 'all')
 
-  useEffect(() => {
-    // 기존 전시 목록을 먼저 보여준다
-    getCultureExhibitions()
+  function loadExhibitions() {
+    return getCultureExhibitions()
       .then(setCultureExhibitions)
       .catch((error) => {
         console.error(error)
         setError('전시 정보를 불러오지 못했습니다.')
       })
       .finally(() => setIsLoading(false))
+  }
+
+  function retryExhibitions() {
+    setIsLoading(true)
+    setError('')
+    loadExhibitions()
+  }
+
+  useEffect(() => {
+    // 기존 전시 목록을 먼저 보여준다
+    loadExhibitions()
 
     // 박물관 전시는 뒤에서 따로 받아 합친다. 실패하거나 늦어도 목록은 그대로 쓸 수 있다
     getMuseumExhibitions()
@@ -169,8 +185,47 @@ function App() {
   }, [])
 
   useEffect(() => {
-    writeUrlState({ filters, view, display })
+    const isMove =
+      shownScreen.current.view !== view ||
+      shownScreen.current.display !== display
+
+    shownScreen.current = { view, display }
+    writeUrlState({ filters, view, display }, isMove)
   }, [filters, view, display])
+
+  // 뒤로가기·앞으로가기: 기록 창이 열려 있으면 창만 닫고, 아니면 주소에 맞는 화면으로
+  useEffect(() => {
+    function handlePopState() {
+      if (isRecordOpen.current) {
+        if (
+          isRecordEdited.current &&
+          !window.confirm('저장하지 않은 내용이 있어요. 기록 창을 닫을까요?')
+        ) {
+          window.history.pushState({ isRecordOpen: true }, '')
+          return
+        }
+
+        isRecordOpen.current = false
+        setRecordTarget(null)
+        return
+      }
+
+      const next = readUrlState()
+
+      setFilters((current) => ({
+        ...next.filters,
+        // 가까운 순은 주소에 남지 않으므로 고른 상태를 유지한다
+        sort: current.sort === 'distance' ? 'distance' : next.filters.sort,
+      }))
+      setDisplay(next.display)
+
+      if (next.view !== view) showView(next.view)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+
+    return () => window.removeEventListener('popstate', handlePopState)
+  })
 
   // 목록을 먼저 보여주고, 관람료는 뒤에서 이어서 받아 합친다
   useEffect(() => {
@@ -234,9 +289,25 @@ function App() {
     setVisibleCount(PAGE_SIZE)
   }
 
+  // 기록 창을 열 때 방문 기록을 하나 남겨, 뒤로가기로 창만 닫히게 한다
+  function openRecord(exhibition) {
+    window.history.pushState({ isRecordOpen: true }, '')
+    isRecordOpen.current = true
+    isRecordEdited.current = false
+    setRecordTarget(exhibition)
+  }
+
+  function closeRecord() {
+    if (!isRecordOpen.current) return
+
+    isRecordOpen.current = false
+    setRecordTarget(null)
+    window.history.back()
+  }
+
   // 목록에 없는 전시를 관람 기록으로 직접 남긴다 (제목은 검색어로 미리 채울 수 있다)
   function openManualRecord(title = '') {
-    setRecordTarget({
+    openRecord({
       id: `manual-${Date.now()}`,
       isManual: true,
       title,
@@ -278,6 +349,13 @@ function App() {
     if (nextView === 'past' && (pastStatus === 'idle' || pastStatus === 'error')) {
       loadPastExhibitions()
     }
+  }
+
+  // 헤더 메뉴: 주소 이동 대신 탭을 바꾸고 목록으로 내려간다
+  function goToView(event, nextView) {
+    event.preventDefault()
+    showView(nextView)
+    document.getElementById('exhibitions')?.scrollIntoView()
   }
 
   const isPast = view === 'past'
@@ -336,6 +414,14 @@ function App() {
   }
 
   const filteredExhibitions = filterExhibitions(baseList, filterOptions)
+
+  // 무료 필터에서 관람료를 받지 못해 빠진 전시 수
+  const unknownPriceCount =
+    filters.quick === 'free' && !isPast && !isPriceLoading
+      ? filterExhibitions(baseList, { ...filterOptions, freeOnly: false }).filter(
+          (exhibition) => exhibition.price === undefined
+        ).length
+      : 0
 
   const isDistanceSort = filters.sort === 'distance' && Boolean(location)
   // 지난 전시에는 달력이 없으므로 목록으로 보여준다
@@ -410,7 +496,7 @@ function App() {
             className={view === 'all' ? 'is-active' : ''}
             aria-label="전시 찾기"
             title="전시 찾기"
-            onClick={() => showView('all')}
+            onClick={(event) => goToView(event, 'all')}
           >
             <SearchIcon />
           </a>
@@ -419,7 +505,7 @@ function App() {
             className={view === 'favorites' ? 'is-active' : ''}
             aria-label={`찜한 전시 ${favorites.length}개`}
             title="찜한 전시"
-            onClick={() => showView('favorites')}
+            onClick={(event) => goToView(event, 'favorites')}
           >
             <HeartIcon />
             {favorites.length > 0 && (
@@ -431,7 +517,7 @@ function App() {
             className={isRecords ? 'is-active' : ''}
             aria-label={`관람 기록 ${records.length}개`}
             title="관람 기록"
-            onClick={() => showView('records')}
+            onClick={(event) => goToView(event, 'records')}
           >
             <TicketIcon />
             {records.length > 0 && (
@@ -492,7 +578,7 @@ function App() {
                 onClick={() => showView('all')}
               >
                 전체 전시
-                {!isLoading && <span>{exhibitions.length}</span>}
+                {!isLoading && !error && <span>{exhibitions.length}</span>}
               </button>
 
               <button
@@ -556,7 +642,7 @@ function App() {
           {isRecords && (
             <RecordList
               records={records}
-              onEdit={(exhibition) => setRecordTarget(exhibition)}
+              onEdit={openRecord}
               onAddManual={openManualRecord}
               onImport={importRecords}
             />
@@ -672,14 +758,14 @@ function App() {
                     최근 {PAST_DAYS}일 안에 끝난 전시를 최근 종료순으로 보여줘요
                   </span>
                 )}
-                {filters.quick === 'free' && isPriceLoading && (
+                {filters.quick === 'free' && !isPast && isPriceLoading && (
                   <span className="result-note">
                     관람료를 확인하는 중이라 결과가 늘어날 수 있어요
                   </span>
                 )}
-                {filters.quick === 'free' && priceProgress?.failed && (
+                {unknownPriceCount > 0 && (
                   <span className="result-note">
-                    관람료 정보를 일부 불러오지 못했어요
+                    관람료를 확인하지 못한 전시 {unknownPriceCount}개는 빠져 있어요
                   </span>
                 )}
                 {showSearchExtras &&
@@ -742,7 +828,16 @@ function App() {
               )}
 
               {listError && (
-                <p className="exhibition-empty">{listError}</p>
+                <div className="exhibition-empty" role="alert">
+                  <p>{listError}</p>
+                  <button
+                    type="button"
+                    className="retry-button"
+                    onClick={isPast ? loadPastExhibitions : retryExhibitions}
+                  >
+                    다시 시도
+                  </button>
+                </div>
               )}
 
               {!listLoading &&
@@ -760,7 +855,7 @@ function App() {
                     isFavorite={favoriteIds.has(exhibition.id)}
                     onToggleFavorite={toggleFavorite}
                     record={recordMap.get(exhibition.id) || null}
-                    onRecord={setRecordTarget}
+                    onRecord={openRecord}
                     distance={
                       isDistanceSort
                         ? getExhibitionDistance(exhibition, location)
@@ -797,7 +892,7 @@ function App() {
                 favoriteIds={favoriteIds}
                 onToggleFavorite={toggleFavorite}
                 recordMap={recordMap}
-                onRecord={setRecordTarget}
+                onRecord={openRecord}
                 onAddManual={openManualRecord}
               />
             )}
@@ -821,7 +916,7 @@ function App() {
                       isFavorite
                       onToggleFavorite={toggleFavorite}
                       record={recordMap.get(exhibition.id) || null}
-                      onRecord={setRecordTarget}
+                      onRecord={openRecord}
                     />
                   ))}
                 </div>
@@ -838,7 +933,10 @@ function App() {
             record={recordMap.get(recordTarget.id) || null}
             onSave={saveRecord}
             onRemove={removeRecord}
-            onClose={() => setRecordTarget(null)}
+            onClose={closeRecord}
+            onEdit={() => {
+              isRecordEdited.current = true
+            }}
           />
         )}
       </main>

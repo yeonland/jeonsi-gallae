@@ -66,18 +66,27 @@ export async function fetchDetailXml(serviceKey, seq, retries = 3) {
 
     const xmlText = await response.text()
 
-    if (!response.ok) {
-      throw new CultureApiError(response.status, xmlText)
+    // 요청 제한은 HTTP 429로도, 200에 오류 XML로도 온다
+    const isLimited =
+      response.status === 429 ||
+      xmlText.includes('LIMITED_NUMBER_OF_SERVICE_REQUESTS')
+
+    if (!isLimited) {
+      if (!response.ok) throw new CultureApiError(response.status, xmlText)
+
+      return xmlText
     }
 
-    if (!xmlText.includes('LIMITED_NUMBER_OF_SERVICE_REQUESTS')) {
-      return xmlText
+    // 22는 하루 요청 한도 초과라 기다려도 풀리지 않는다
+    if (
+      attempt === retries ||
+      pickTag(xmlText, 'returnReasonCode') === '22'
+    ) {
+      throw new CultureApiError(response.status, xmlText)
     }
 
     await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)))
   }
-
-  throw new Error('문화정보 API 요청 제한 초과')
 }
 
 export function pickTag(xmlText, tag) {
