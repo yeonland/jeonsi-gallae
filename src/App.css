@@ -200,6 +200,11 @@
   color: var(--color-text);
 }
 
+/* 좁은 화면에서만 보이는, 관람일·지역·정렬을 여닫는 버튼 */
+.filter-toggle {
+  display: none;
+}
+
 .filter-bar {
   padding: 16px 0 12px;
   display: flex;
@@ -761,7 +766,36 @@
     flex-shrink: 0;
   }
 
+  .filter-toggle {
+    height: 34px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.8125rem;
+  }
+
+  .filter-toggle::after {
+    content: '';
+    width: 10px;
+    height: 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236f6a64' stroke-width='1.5'/%3E%3C/svg%3E")
+      no-repeat;
+  }
+
+  .filter-toggle.is-open::after {
+    transform: rotate(180deg);
+  }
+
   .filter-selects {
+    display: none;
+  }
+
+  .filter-selects.is-open {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1362,6 +1396,26 @@
 }
 
 @media (max-width: 768px) {
+  /* 모양은 그대로 두고 손가락으로 누르는 영역만 44px로 넓힌다 */
+  .record-button,
+  .favorite-button {
+    position: relative;
+  }
+
+  .record-button::after,
+  .favorite-button::after {
+    content: '';
+    position: absolute;
+  }
+
+  .record-button::after {
+    inset: -10px -2px -10px -6px;
+  }
+
+  .favorite-button::after {
+    inset: -4px -8px -4px 0;
+  }
+
   .record-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -1479,7 +1533,7 @@
 }
 
 .calendar-day.is-outside {
-  opacity: 0.45;
+  opacity: 0.65;
 }
 
 .calendar-day.is-past {
@@ -1537,6 +1591,7 @@
 }
 
 .calendar-day.is-selected {
+  opacity: 1;
   border-color: var(--color-text);
   background: var(--color-text);
   color: var(--color-surface);

@@ -6,6 +6,9 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 // 오늘이 속한 달부터 1년 뒤까지 넘겨 볼 수 있다
 const MAX_MONTHS_AHEAD = 12
 
+// 이번 달은 지난 주를 빼고 보여주되, 월말에도 비어 보이지 않게 채우는 최소 주 수
+const MIN_WEEKS = 3
+
 const pad = (value) => String(value).padStart(2, '0')
 
 function toDateString(date) {
@@ -18,18 +21,26 @@ function toMonthIndex(dateString) {
   return year * 12 + (month - 1)
 }
 
-// 달력 한 장에 들어갈 날짜 (앞뒤 달의 날짜로 주 단위를 채운다)
-function getMonthDays(monthIndex) {
+// 달력 한 장에 들어갈 날짜 (앞뒤 달의 날짜로 주 단위를 채운다).
+// 이번 달은 오늘이 속한 주부터 시작한다
+function getMonthDays(monthIndex, today) {
   const year = Math.floor(monthIndex / 12)
   const month = monthIndex % 12
   const first = new Date(year, month, 1)
   const start = new Date(year, month, 1 - first.getDay())
   const lastDate = new Date(year, month + 1, 0).getDate()
-  const weeks = Math.ceil((first.getDay() + lastDate) / 7)
+  const monthWeeks = Math.ceil((first.getDay() + lastDate) / 7)
+  const isThisMonth = monthIndex === toMonthIndex(today)
+  const skippedWeeks = isThisMonth
+    ? Math.floor((first.getDay() + Number(today.slice(8)) - 1) / 7)
+    : 0
+  const weeks = isThisMonth
+    ? Math.max(monthWeeks - skippedWeeks, MIN_WEEKS)
+    : monthWeeks
 
   return Array.from({ length: weeks * 7 }, (_, index) => {
     const date = new Date(start)
-    date.setDate(start.getDate() + index)
+    date.setDate(start.getDate() + skippedWeeks * 7 + index)
 
     return {
       dateString: toDateString(date),
@@ -66,7 +77,7 @@ function ExhibitionCalendar({
     if (selectedDate) setMonthIndex(toMonthIndex(selectedDate))
   }
 
-  const days = useMemo(() => getMonthDays(monthIndex), [monthIndex])
+  const days = useMemo(() => getMonthDays(monthIndex, today), [monthIndex, today])
 
   const { counts, deadlines } = useMemo(() => {
     const counts = new Map()
@@ -196,7 +207,12 @@ function ExhibitionCalendar({
               // 선택한 날짜를 다시 누르면 선택을 해제한다
               onClick={() => onSelectDate(isSelected ? '' : dateString)}
             >
-              <span className="calendar-day-number">{day}</span>
+              <span className="calendar-day-number">
+                {/* 다음 달로 넘어가는 날은 몇 월인지 함께 보여준다 */}
+                {day === 1 && !isCurrentMonth
+                  ? `${Number(dateString.slice(5, 7))}/1`
+                  : day}
+              </span>
 
               {!isPast && count > 0 && (
                 <span className="calendar-day-count">{count}</span>
