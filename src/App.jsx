@@ -25,6 +25,7 @@ import {
   getRegions,
   getTodayString,
 } from './utils/exhibitionFilters'
+import { hasFreeWord, removeFreeWord } from './utils/searchWords'
 
 // 지도 라이브러리는 지도 보기를 처음 열 때만 불러온다
 const ExhibitionMap = lazy(() => import('./components/ExhibitionMap'))
@@ -126,6 +127,7 @@ function formatMonthDay(dateString) {
 function App() {
   const [cultureExhibitions, setCultureExhibitions] = useState([])
   const [museumExhibitions, setMuseumExhibitions] = useState([])
+  const [isMuseumFailed, setIsMuseumFailed] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [prices, setPrices] = useState({})
@@ -173,7 +175,10 @@ function App() {
     // 박물관 전시는 뒤에서 따로 받아 합친다. 실패하거나 늦어도 목록은 그대로 쓸 수 있다
     getMuseumExhibitions()
       .then(setMuseumExhibitions)
-      .catch((error) => console.error(error))
+      .catch((error) => {
+        console.error(error)
+        setIsMuseumFailed(true)
+      })
   }, [])
 
   const exhibitions = useMemo(
@@ -424,12 +429,18 @@ function App() {
     !isPast && filters.sort !== INITIAL_FILTERS.sort,
   ].filter(Boolean).length
 
-  // 무료 필터에서 관람료를 받지 못해 빠진 전시 수
+  // '무료' 칩을 골랐거나 검색어에 '무료'를 적은 경우
+  const isFreeOnly =
+    !isPast && (filters.quick === 'free' || hasFreeWord(filters.keyword))
+
+  // 무료 전시를 찾을 때 관람료를 받지 못해 빠진 전시 수
   const unknownPriceCount =
-    filters.quick === 'free' && !isPast && !isPriceLoading
-      ? filterExhibitions(baseList, { ...filterOptions, freeOnly: false }).filter(
-          (exhibition) => exhibition.price === undefined
-        ).length
+    isFreeOnly && !isPriceLoading
+      ? filterExhibitions(baseList, {
+          ...filterOptions,
+          freeOnly: false,
+          keyword: removeFreeWord(filters.keyword),
+        }).filter((exhibition) => exhibition.price === undefined).length
       : 0
 
   const isDistanceSort = filters.sort === 'distance' && Boolean(location)
@@ -788,7 +799,7 @@ function App() {
                     최근 {PAST_DAYS}일 안에 끝난 전시를 최근 종료순으로 보여줘요
                   </span>
                 )}
-                {filters.quick === 'free' && !isPast && isPriceLoading && (
+                {isFreeOnly && isPriceLoading && (
                   <span className="result-note">
                     관람료를 확인하는 중이라 결과가 늘어날 수 있어요
                   </span>
@@ -806,6 +817,11 @@ function App() {
                       {pastSearch.hasMore && '+'}개도 찾았어요 ↓
                     </a>
                   )}
+                {view === 'all' && isMuseumFailed && (
+                  <span className="result-note">
+                    국립지방박물관 전시는 잠시 불러오지 못했어요
+                  </span>
+                )}
                 {filters.sort === 'distance' && locationMessage && (
                   <span className="result-note">{locationMessage}</span>
                 )}

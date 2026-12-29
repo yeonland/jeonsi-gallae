@@ -1,19 +1,12 @@
 import { useState } from 'react'
 import ExhibitionCard from './ExhibitionCard'
+import {
+  getSearchWords,
+  hasFreeWord,
+  matchesWords,
+} from '../utils/searchWords'
 
 const PAGE_SIZE = 12
-
-function matchesRecord(record, keyword) {
-  const { exhibition } = record
-
-  return [
-    exhibition.title,
-    exhibition.institution,
-    exhibition.region,
-    exhibition.sigungu,
-    record.memo,
-  ].some((value) => (value || '').toLowerCase().includes(keyword))
-}
 
 // 검색했을 때 지금 볼 수 있는 전시 아래에 붙는 두 묶음:
 // 내 관람 기록에서 찾은 전시, 2014년 이후 지난 전시
@@ -35,12 +28,12 @@ function SearchExtras({
     setVisibleCount(PAGE_SIZE)
   }
 
-  const normalized = keyword.trim().toLowerCase()
+  const words = getSearchWords(keyword)
   const matchedRecords = records
-    .filter((record) => matchesRecord(record, normalized))
+    .filter((record) => matchesWords(record.exhibition, words, record.memo))
     .sort((a, b) => b.visitDate.localeCompare(a.visitDate))
 
-  const { exhibitions: pastExhibitions, status, hasMore } = pastSearch
+  const { exhibitions: pastExhibitions, status, hasMore, query, region } = pastSearch
   const visiblePast = pastExhibitions.slice(0, visibleCount)
   const canShowMore = visibleCount < pastExhibitions.length || hasMore
 
@@ -89,8 +82,10 @@ function SearchExtras({
           {status === 'done' && <span>{pastExhibitions.length}{hasMore && '+'}</span>}
         </h3>
         <p>
-          2014년부터 어제까지 끝난 전시 중 <strong>제목</strong>에 ‘{keyword.trim()}’이(가)
-          들어간 전시예요. 최근에 끝난 전시부터 보여줘요.
+          2014년부터 어제까지 끝난 {region && `${region} `}전시 중{' '}
+          <strong>제목</strong>에 ‘{query}’이(가) 들어간 전시예요. 최근에 끝난
+          전시부터 보여줘요.
+          {hasFreeWord(keyword) && ' 지난 전시는 무료인지 확인할 수 없어요.'}
         </p>
 
         {status === 'loading' && pastExhibitions.length === 0 && (
@@ -102,7 +97,7 @@ function SearchExtras({
         )}
 
         {status === 'done' && pastExhibitions.length === 0 && (
-          <p className="exhibition-empty">제목에 ‘{keyword.trim()}’이(가) 들어간 지난 전시가 없어요.</p>
+          <p className="exhibition-empty">제목에 ‘{query}’이(가) 들어간 지난 {region && `${region} `}전시가 없어요.</p>
         )}
 
         {visiblePast.length > 0 && (
