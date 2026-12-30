@@ -31,6 +31,30 @@ function formatDate(dateString) {
 // 나머지는 PRICE_CONCURRENCY개씩만 동시에 요청한다.
 const PRICE_CONCURRENCY = 2
 
+// 요청 제한에 걸려 일부만 받은 페이지는 서버의 짧은 캐시(60초)가 지난 뒤 다시 받는다
+const PRICE_RETRY_DELAY_MS = 65 * 1000
+const PRICE_MAX_RETRIES = 5
+
+function wait(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason)
+      return
+    }
+
+    const timer = setTimeout(resolve, ms)
+
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        reject(signal.reason)
+      },
+      { once: true }
+    )
+  })
+}
+
 async function fetchPricePage(page, signal) {
   const response = await fetch(`/api/culture-prices?page=${page}`, { signal })
 
@@ -45,6 +69,7 @@ export async function getExhibitionPrices(onPage, signal) {
   const first = await fetchPricePage(0, signal)
   const { totalPages } = first
   let done = 1
+  let incompletePages = first.isComplete ? [] : [0]
 
   onPage(first.prices, { page: done, totalPages })
 
@@ -55,7 +80,15 @@ export async function getExhibitionPrices(onPage, signal) {
       const page = nextPage
       nextPage += 1
 
-      const data = await fetchPricePage(page, signal)
+      // 한 페이지가 실패해도 나머지는 계속 받는다
+      const data = await fetchPricePage(page, signal).catch((error) => {
+        if (signal.aborted) throw error
+
+        console.error(error)
+        return { prices: {}, isComplete: false }
+      })
+
+      if (!data.isComplete) incompletePages.push(page)
 
       done += 1
       onPage(data.prices, { page: done, totalPages })
@@ -65,6 +98,32 @@ export async function getExhibitionPrices(onPage, signal) {
   await Promise.all(
     Array.from({ length: PRICE_CONCURRENCY }, () => worker())
   )
+
+  for (
+    let retry = 0;
+    retry < PRICE_MAX_RETRIES && incompletePages.length > 0;
+    retry++
+  ) {
+    await wait(PRICE_RETRY_DELAY_MS, signal)
+
+    const pages = incompletePages
+    incompletePages = []
+
+    // 제한에 다시 걸리지 않게 한 페이지씩 받는다
+    for (const page of pages) {
+      try {
+        const data = await fetchPricePage(page, signal)
+
+        if (!data.isComplete) incompletePages.push(page)
+        onPage(data.prices, { page: done, totalPages })
+      } catch (error) {
+        if (signal.aborted) throw error
+
+        console.error(error)
+        incompletePages.push(page)
+      }
+    }
+  }
 }
 
 // 국립지방박물관 전시 (서버에서 기존 전시와 같은 모양으로 바꿔서 준다)
