@@ -158,9 +158,14 @@ function FitBounds({ positions }) {
     if (positions.length === 0) return
 
     if (positions.length === 1) {
-      map.setView(positions[0], 14)
+      map.setView(positions[0], 14, { animate: false })
     } else {
-      map.fitBounds(positions, { padding: [40, 40], maxZoom: 14 })
+      // 움직이는 도중에 지도를 닫으면 오류가 나므로 바로 맞춘다
+      map.fitBounds(positions, {
+        padding: [40, 40],
+        maxZoom: 14,
+        animate: false,
+      })
     }
     // 좌표 목록이 실제로 바뀔 때만 다시 맞춘다
     // eslint-disable-next-line react-hooks/exhaustive-deps

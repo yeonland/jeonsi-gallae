@@ -16,6 +16,10 @@ import ExhibitionCalendar from './components/ExhibitionCalendar'
 import SearchExtras from './components/SearchExtras'
 import { usePastSearch } from './hooks/usePastSearch'
 import {
+  getSavedVisibleCount,
+  useScreenPosition,
+} from './hooks/useScreenPosition'
+import {
   SORT_OPTIONS,
   QUICK_FILTERS,
   filterExhibitions,
@@ -135,7 +139,10 @@ function App() {
   const [filters, setFilters] = useState(initialUrlState.filters)
   const [view, setView] = useState(initialUrlState.view)
   const [display, setDisplay] = useState(initialUrlState.display)
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [visibleCount, setVisibleCount] = useState(() =>
+    getSavedVisibleCount(PAGE_SIZE)
+  )
+  const { savePosition, restorePosition } = useScreenPosition(visibleCount)
   const [location, setLocation] = useState(null)
   const [locationStatus, setLocationStatus] = useState('idle')
   const { favorites, favoriteIds, toggleFavorite } = useFavorites()
@@ -226,7 +233,13 @@ function App() {
       }))
       setDisplay(next.display)
 
-      if (next.view !== view) showView(next.view)
+      if (next.view !== view) changeView(next.view)
+
+      // 주소 안에서 이동한 경우(#…)에는 저장된 위치가 없어 그대로 둔다
+      if (window.history.state?.visibleCount) {
+        setVisibleCount(getSavedVisibleCount(PAGE_SIZE))
+        restorePosition()
+      }
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -298,6 +311,7 @@ function App() {
 
   // 기록 창을 열 때 방문 기록을 하나 남겨, 뒤로가기로 창만 닫히게 한다
   function openRecord(exhibition) {
+    savePosition()
     window.history.pushState({ isRecordOpen: true }, '')
     isRecordOpen.current = true
     isRecordEdited.current = false
@@ -349,7 +363,13 @@ function App() {
     }
   }
 
+  // 옮기기 전에 보던 위치를 남겨, 뒤로가기로 돌아올 때 쓴다
   function showView(nextView) {
+    savePosition()
+    changeView(nextView)
+  }
+
+  function changeView(nextView) {
     setView(nextView)
     setVisibleCount(PAGE_SIZE)
 
@@ -505,7 +525,7 @@ function App() {
   return (
     <div className="app" id="top">
       <header className="header">
-        <a href="#top" className="logo">
+        <a href="#top" className="logo" onClick={savePosition}>
           <LogoMark />
           전시갈래
         </a>
@@ -668,7 +688,10 @@ function App() {
                     role="radio"
                     aria-checked={currentDisplay === option.key}
                     className={currentDisplay === option.key ? 'is-active' : ''}
-                    onClick={() => setDisplay(option.key)}
+                    onClick={() => {
+                      savePosition()
+                      setDisplay(option.key)
+                    }}
                   >
                     {option.label}
                   </button>
@@ -812,7 +835,11 @@ function App() {
                 {showSearchExtras &&
                   pastSearch.status === 'done' &&
                   pastSearch.exhibitions.length > 0 && (
-                    <a className="result-jump" href="#search-past">
+                    <a
+                      className="result-jump"
+                      href="#search-past"
+                      onClick={savePosition}
+                    >
                       지난 전시 {pastSearch.exhibitions.length}
                       {pastSearch.hasMore && '+'}개도 찾았어요 ↓
                     </a>
